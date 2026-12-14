@@ -1027,7 +1027,7 @@ describe('TEST 11 — Ritual', () => {
     expect(g.turn).toBe(start.turn + 2);
   });
 
-  it('every rival gets two goes first (4 players)', () => {
+  it('every rival gets ONE go first (4 players) — it pays out on the first return', () => {
     let g = rolled(acting(['red', 'blue', 'green', 'yellow']), 2);
     g = place(g, 'red-p', { r: 7, c: 7 });
     g = beginRitual(g, 'red-p');
@@ -1037,7 +1037,14 @@ describe('TEST 11 — Ritual', () => {
       if (!g.winner && g.turnPhase !== 'roll' && goes[goes.length - 1] !== g.current) goes.push(g.current);
     }
     expect(g.winner).toBe('red');
-    expect(goes).toEqual(['blue', 'green', 'yellow', 'red', 'blue', 'green', 'yellow']);
+    expect(ritualHoldOf(g)).toBe(1);
+    expect(goes).toEqual(['blue', 'green', 'yellow']);
+  });
+
+  it('a 4-player game keeps the one-go Rite after eliminations', () => {
+    const g = { ...acting(['red', 'blue', 'green', 'yellow']), eliminated: ['green', 'yellow'] as PlayerColor[] };
+    expect(ritualHoldOf(g)).toBe(1);
+    expect(ritualHoldOf(acting(['red', 'blue']))).toBe(2);
   });
 
   it('is broken by a rival who reaches the Nexus on that one activation', () => {

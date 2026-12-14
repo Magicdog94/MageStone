@@ -95,7 +95,10 @@ export function explainHint(state: GameState, a: BotAction | null): Hint {
       return {
         action: a,
         cell: null,
-        text: 'Select your Priest and press Begin Ritual. If nobody breaks it in their next two goes, you win.',
+        text:
+          state.players.length > 2
+            ? 'Select your Priest and press Begin Ritual. If nobody breaks it before play comes back to you, you win.'
+            : 'Select your Priest and press Begin Ritual. If nobody breaks it in their next two goes, you win.',
       };
   }
 }

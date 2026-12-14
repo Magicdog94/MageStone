@@ -106,8 +106,8 @@ export interface Ritual {
   /** The round it was declared in (for the log and the HUD). */
   round: number;
   /** How many times play has already come back to the ritualist with the Rite
-   *  still standing. It pays out on the `ritualHoldOf(state)`-th return (two,
-   *  unless the arena overrides it). */
+   *  still standing. It pays out on the `ritualHoldOf(state)`-th return (two
+   *  heads-up, one in a 4-player game, unless the arena overrides it). */
   returns?: number;
 }
 
@@ -179,8 +179,8 @@ export interface GameState {
    *  MOVE_BUDGET) — the dial that sets the game's pace. */
   moveBudget?: number;
   /** Overrides how many times play must RETURN to the ritualist before a Rite
-   *  pays out. Normally UNSET, and `ritualHoldOf` then uses 2 at every player
-   *  count. A balance dial for the arena. */
+   *  pays out. Normally UNSET, and `ritualHoldOf` then uses 2 heads-up and
+   *  1 in a 4-player game. A balance dial for the arena. */
   ritualHold?: number;
   /** Players knocked out of the game: reduced to zero units on the board while
    *  their base was besieged. They take no turns and never respawn. */

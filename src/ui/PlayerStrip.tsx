@@ -89,7 +89,11 @@ export function PlayerStrip() {
               </span>
             )}
             {ritual && (
-              <span className="pstat-flag ritual tip" data-tip="Ritual in progress — wins when play comes back to them a second time, unless someone reaches the Nexus or kills the Priest">
+              <span className="pstat-flag ritual tip" data-tip={
+                  game.players.length > 2
+                    ? 'Ritual in progress — wins when play comes back to them, unless someone reaches the Nexus or kills the Priest'
+                    : 'Ritual in progress — wins when play comes back to them a second time, unless someone reaches the Nexus or kills the Priest'
+                }>
                 RITUAL
               </span>
             )}

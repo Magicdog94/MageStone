@@ -333,7 +333,7 @@ describe('Movement-budget variant', () => {
     expect(b.winner).toBe('blue');
     expect(b.turn).toBe(m + 2);
 
-    // Four players: two laps, so each rival gets two goes.
+    // Four players: one lap, so each rival gets one go.
     let h = createGame(['red', 'blue', 'green', 'yellow'], 'diamond');
     h = place(h, 'red-p', { r: 7, c: 7 });
     h = beginRitual(h, 'red-p');
@@ -342,7 +342,7 @@ describe('Movement-budget variant', () => {
       h = endActivation(h);
       if (!h.winner) seats.push(h.current);
     }
-    expect(seats).toEqual(['blue', 'green', 'yellow', 'red', 'blue', 'green', 'yellow']);
+    expect(seats).toEqual(['blue', 'green', 'yellow']);
     expect(h.winner).toBe('red');
   });
 

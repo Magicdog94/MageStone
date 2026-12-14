@@ -569,11 +569,14 @@ const SECTIONS: Section[] = [
           colour.
         </p>
         <p className="htp-p">
-          The Rite wins when play comes back to you for the{' '}
-          <span className="htp-em">second time</span>, so every opponent gets two goes to break
-          it by landing a unit on any Nexus square or killing the Priest. Red declares in round
-          3, Green goes, Red’s round 4 go passes with the Rite still burning, Green goes again,
-          and Red wins as their round 5 go starts. Any unit landing on the
+          The Rite wins when play comes back to the player who began it. In a{' '}
+          <span className="htp-em">2-player game</span> that is the second time, so your opponent
+          gets two goes to break it by landing a unit on any Nexus square or killing the Priest:
+          Red declares in round 3, Green goes, Red’s round 4 go passes with the Rite still
+          burning, Green goes again, and Red wins as their round 5 go starts. In a{' '}
+          <span className="htp-em">4-player game</span> it is the first time, so every opponent
+          gets one go: Red declares in round 3, the other three each go, and Red wins as their
+          round 4 go starts. Any unit landing on the
           Nexus breaks it, even one of yours, and so does the Priest being killed or leaving.
         </p>
         <NexusDiagram />

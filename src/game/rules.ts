@@ -1473,7 +1473,8 @@ export function beginRitual(state: GameState, unitId: string): GameState {
     dice,
     activationDice,
     // Stamped with the round it began in (for the log). It pays out on the
-    // second time play comes back to the ritualist (see ritualHoldOf).
+    // second time play comes back to the ritualist heads-up, the first time in
+    // a 4-player game (see ritualHoldOf).
     ritual: { player: priest.owner, priestId: unitId, round: state.turn },
     unitsActedThisTurn: markActed(state, unitId),
     log: [...state.log, `${priest.owner}'s Priest begins the Ritual in the Nexus!`],
@@ -1668,17 +1669,22 @@ function nextInOrder(state: GameState, from: PlayerColor): PlayerColor | null {
 /**
  * How many times play must RETURN to the ritualist before the Rite pays out.
  *
- * TWO, at every player count. Declare it on your go; every opponent then has a
- * go, play comes back to you (the Rite keeps burning), every opponent has a
- * second go, and the moment play comes back to you again, you win. So each
- * opponent gets two goes to land a unit on the Nexus or kill the Priest.
- * Red declares in round 3 → Green → Red's round-4 go (still burning) → Green
- * → Red wins as their round-5 go opens. It works the same whoever declares.
+ * Heads-up (2 players): TWO. Declare it on your go; your opponent has a go,
+ * play comes back to you (the Rite keeps burning), they have a second go, and
+ * the moment play comes back to you again, you win. Red declares in round 3 →
+ * Green → Red's round-4 go (still burning) → Green → Red wins as their round-5
+ * go opens.
+ *
+ * Four players: ONE. Every opponent gets one go (one full turn of the table),
+ * and the Rite pays out the first time play comes back to the declarer: Red
+ * declares in round 3, the other three each go, Red wins as their round-4 go
+ * opens. Counted from the seats the game started with, so a 4-player game
+ * stays a 4-player game after eliminations. It works the same whoever declares.
  *
  * `state.ritualHold` overrides it for arena work.
  */
 export function ritualHoldOf(state: GameState): number {
-  return Math.max(1, state.ritualHold ?? 2);
+  return Math.max(1, state.ritualHold ?? (state.players.length > 2 ? 1 : 2));
 }
 
 /** Returns to the ritualist still needed before the Rite pays out. */

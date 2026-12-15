@@ -2,6 +2,13 @@ import { N } from '../game/board';
 import type { Cell, PlayerColor } from '../game/types';
 
 export const CELL = 1;
+
+// True scale: one cell is a 28 mm square on the printed board. MageStone and
+// Gravestone tokens are 25.4 mm stacking coins, miniatures stand on 25 mm bases.
+export const MM = CELL / 28;
+export const TOKEN_R = (25.4 * MM) / 2;
+export const TOKEN_H = 0.08; // coin thickness (≈2.2 mm)
+export const UNIT_BASE = 25 * MM;
 const OFFSET = (N - 1) / 2;
 
 /** Board cell → world position (board lies on the XZ plane, Y up). */

@@ -6,8 +6,9 @@ import { NEXUS_CELLS, allCells, cellKey, edgeRotation, exists, N } from '../game
 import type { Cell } from '../game/types';
 import { besiegersOf, canNova, novaVictims, siegedPlayers, unitById } from '../game/rules';
 import { tutAllows } from '../ui/tutorial/restrict';
-import { BOARD, CELL, COLORS, FLOOR_Y, TABLE_HALF, TILE_SURFACE, cellToWorld } from './coords';
-import { emeraldBoardTexture, groundBumpTexture, planksBumpTexture, woodBumpTexture } from './textures';
+import { BOARD, CELL, COLORS, FLOOR_Y, TABLE_HALF, TILE_SURFACE, TOKEN_H, TOKEN_R, cellToWorld } from './coords';
+import { useTokens } from './tokens';
+import { groundBumpTexture, planksBumpTexture, woodBumpTexture } from './textures';
 import { activeRestrict, attackTargetIds, moveDestinations, useGame } from '../store';
 
 // Elevation stack (low → high): recessed map tiles, then the raised gold
@@ -17,6 +18,36 @@ const TILE_H = 0.16;
 const GOLD_TOP = 0.235; // gold lattice raised ~0.055 above the tiles
 const GOLD_H = 0.22;
 const TILE_INSET = 0.94; // tile size within the cell → thin gold trim
+
+// The board artwork is the printed 508 × 508 mm board (28 mm squares), so the
+// game uses it at true scale: one cell = 28 mm, the whole board = 508/28 cells,
+// and the 16 × 16 grid starts 30 mm (30/28 cells) in from the board's edge.
+// Regenerate both images from the print source (game-board/source/build.py,
+// modes web-base and web-letters) — never edit them by hand.
+const ART_URL = '/board/board-art.jpg';
+const LETTERS_URL = '/board/board-letters.png';
+const ART_CELLS = 508 / 28; // board width in cells (≈18.14)
+const ART_MARGIN = 30 / 28; // board edge → grid edge, in cells
+// Each player's Activated MageStone bank: the 25.4 mm circle in the cut corner
+// on the player's LEFT. Centre for the left-hand seat (3) in the top-left
+// corner, measured from the grid's top-left corner (44 mm across, 38 mm down);
+// the other seats are the same point turned with the board.
+const BANK_FROM_GRID: [number, number] = [44 / 28, 38 / 28];
+const BANK_R = 25.4 / 28 / 2 + 0.6 / 28; // inside of the gold ring
+
+/** World XZ centre of the Activated MageStone bank for a seat
+ *  (quarter-turns from the top: 0=top, 1=right, 2=bottom, 3=left). */
+function bankCentre(seat: number): [number, number] {
+  let x = -N / 2 + BANK_FROM_GRID[0];
+  let z = -N / 2 + BANK_FROM_GRID[1];
+  // seat 3 is drawn in the top-left; each further seat is a quarter-turn clockwise
+  for (let i = 0; i < (seat + 1) % 4; i++) {
+    const nx = -z;
+    z = x;
+    x = nx;
+  }
+  return [x, z];
+}
 
 // Wooden tabletop the board rests on: a SQUARE slab (TABLE_HALF half-width),
 // bevelled, four × the gold-trim height (it grows downward), sitting flush
@@ -200,12 +231,13 @@ function TableStand() {
 function tileGeometry(cell: Cell): THREE.BoxGeometry {
   const g = new THREE.BoxGeometry(CELL * TILE_INSET, TILE_H, CELL * TILE_INSET);
   const uv = g.attributes.uv as THREE.BufferAttribute;
-  // Full-bleed: each tile samples its own [c/N,(c+1)/N] × [(N-1-r)/N,(N-r)/N]
-  // slice of the marble so the surface is continuous across the whole board.
-  const u0 = cell.c / N;
-  const u1 = (cell.c + 1) / N;
-  const v0 = (N - 1 - cell.r) / N; // +z edge
-  const v1 = (N - cell.r) / N; // -z edge
+  // Each tile samples exactly the inset part of its own square in the printed
+  // board art (public/board/board-art.jpg), so the art lines up with the grid.
+  const m = (1 - TILE_INSET) / 2;
+  const u0 = (ART_MARGIN + cell.c + m) / ART_CELLS;
+  const u1 = (ART_MARGIN + cell.c + 1 - m) / ART_CELLS;
+  const v0 = 1 - (ART_MARGIN + cell.r + 1 - m) / ART_CELLS; // +z edge (image top = row 0)
+  const v1 = 1 - (ART_MARGIN + cell.r + m) / ART_CELLS; // -z edge
   for (let i = 0; i < uv.count; i++) {
     uv.setXY(i, u0 + uv.getX(i) * (u1 - u0), v0 + uv.getY(i) * (v1 - v0));
   }
@@ -324,7 +356,7 @@ function Tile({
   // so the marble flows unbroken across the centre.
   const geom = useMemo(() => tileGeometry(cell), [cell]);
   const pos = cellToWorld(cell, 0);
-  const baseTint = baseColor ?? BOARD.stone;
+  const baseTint = baseColor ?? '#ffffff'; // ordinary squares show the art's own colours
 
   return (
     <group position={[pos[0], 0, pos[2]]}>
@@ -474,9 +506,111 @@ function GoldInlay() {
   );
 }
 
+/** The board artwork as a texture: sRGB, sharp at a glance angle. */
+function useBoardArt(url: string): THREE.Texture {
+  const base = useTexture(url) as THREE.Texture;
+  return useMemo(() => {
+    const t = base.clone();
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 8;
+    t.needsUpdate = true;
+    return t;
+  }, [base]);
+}
+
+/**
+ * The whole printed board under the grid: border, "MageStone" lettering and
+ * the four corner banks. A thin dark slab with the art on top, sitting on the
+ * table and just below the tiles' tops (the tiles cover its middle).
+ */
+function BoardArt({ map }: { map: THREE.Texture }) {
+  const size = ART_CELLS * CELL;
+  const top = TILE_TOP - 0.004;
+  return (
+    <group>
+      <mesh position={[0, (TABLE_TOP_Y + top) / 2, 0]} receiveShadow castShadow>
+        <boxGeometry args={[size, top - TABLE_TOP_Y, size]} />
+        <meshStandardMaterial color={'#0a1c13'} roughness={1} metalness={0} envMapIntensity={0} />
+      </mesh>
+      <mesh position={[0, top + 0.0005, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <planeGeometry args={[size, size]} />
+        <meshStandardMaterial map={map} roughness={1} metalness={0} envMapIntensity={0} />
+      </mesh>
+    </group>
+  );
+}
+
+/** The W / M / P on each home square, laid over the team-colour wash so they
+ *  stay crisp whoever sits there. */
+function HomeLetters() {
+  const map = useBoardArt(LETTERS_URL);
+  const size = ART_CELLS * CELL;
+  return (
+    <mesh position={[0, TILE_TOP + 0.014, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={1}>
+      <planeGeometry args={[size, size]} />
+      <meshBasicMaterial map={map} transparent depthWrite={false} toneMapped={false} />
+    </mesh>
+  );
+}
+
+/** Each seated player's Activated MageStone bank (the corner on their left):
+ *  a wash of their colour in the gold ring, and every Activated stone their
+ *  Mage holds stacked there as a coin. */
+function ActivatedBanks() {
+  const game = useGame((s) => s.game);
+  const tokens = useTokens();
+  const counts = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const st of game.stones) {
+      if (!st.activated || !st.carrier) continue;
+      const owner = st.carrier.split('-')[0]; // unit ids are `${colour}-${n}`
+      m.set(owner, (m.get(owner) ?? 0) + 1);
+    }
+    return m;
+  }, [game.stones]);
+  return (
+    <group>
+      {game.players.map((p) => {
+        const [x, z] = bankCentre(game.seats[p]);
+        const n = counts.get(p) ?? 0;
+        return (
+          <group key={p} position={[x, TILE_TOP - 0.004, z]}>
+            <mesh position={[0, 0.0015, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+              <circleGeometry args={[BANK_R, 48]} />
+              <meshBasicMaterial color={COLORS[p]} transparent opacity={0.45} depthWrite={false} />
+            </mesh>
+            {tokens &&
+              Array.from({ length: n }).map((_, i) => (
+                <BankCoin key={i} index={i} texture={tokens.activated} />
+              ))}
+          </group>
+        );
+      })}
+    </group>
+  );
+}
+
+/** One Activated MageStone coin in a bank — the same 25.4 mm chip as on the
+ *  board, stacked. */
+function BankCoin({ index, texture }: { index: number; texture: THREE.Texture }) {
+  const y = TOKEN_H / 2 + index * TOKEN_H;
+  return (
+    <group position={[0, y, 0]}>
+      <mesh castShadow receiveShadow>
+        <cylinderGeometry args={[TOKEN_R, TOKEN_R, TOKEN_H, 48]} />
+        <meshStandardMaterial color={'#b8902f'} roughness={0.55} metalness={0.15} emissive={'#b8902f'} emissiveIntensity={0.2} />
+      </mesh>
+      <mesh position={[0, TOKEN_H / 2 + 0.012, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[TOKEN_R * 2 * 1.08, TOKEN_R * 2 * 1.08]} />
+        <meshBasicMaterial map={texture} transparent alphaTest={0.5} depthWrite={false} toneMapped={false} />
+      </mesh>
+    </group>
+  );
+}
+
 export function Board() {
   const cells = useMemo(() => allCells(), []);
-  const map = useMemo(() => emeraldBoardTexture(), []);
+  const map = useBoardArt(ART_URL);
   const bump = useMemo(() => groundBumpTexture(), []);
   const game = useGame((s) => s.game);
   const selUnit = useGame((s) => s.selectedUnitId);
@@ -545,6 +679,7 @@ export function Board() {
     <group>
       <Tabletop />
       <TableStand />
+      <BoardArt map={map} />
       <GoldInlay />
       {cells.map((cell) => {
         const k = cellKey(cell);
@@ -566,6 +701,8 @@ export function Board() {
           />
         );
       })}
+      <HomeLetters />
+      <ActivatedBanks />
     </group>
   );
 }

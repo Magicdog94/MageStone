@@ -5,7 +5,7 @@ import { useFrame } from '@react-three/fiber';
 import { Billboard, useAnimations, useGLTF } from '@react-three/drei';
 import type { CombatResult, Unit, UnitKind } from '../game/types';
 import { cellKey, sameCell } from '../game/board';
-import { COLORS, TILE_SURFACE, cellToWorld } from './coords';
+import { COLORS, TILE_SURFACE, TOKEN_H, TOKEN_R, UNIT_BASE, cellToWorld } from './coords';
 import { activeRestrict, attackTargetIds, boltTargetIds, useGame, type DeathEvent } from '../store';
 import { combatOdds, plannedAttackers } from '../game/rules';
 import { useTokens, type TokenKind } from './tokens';
@@ -71,7 +71,7 @@ const MODEL_URL: Record<UnitKind, string> = {
 // shared value, which is what makes the differently-proportioned sculpts (e.g.
 // the stout Priest vs the lanky Mage) end up the same size on the board.
 const TARGET_HEIGHT = 1.2; // standing height, in board cells
-const TARGET_BASE = 0.8; // base diameter, in board cells (< 1 leaves a tile margin)
+const TARGET_BASE = UNIT_BASE; // 25 mm base on a 28 mm square (true scale, see coords.ts)
 
 // Extra yaw per model to align its built-in forward axis to +Z (world), so that
 // combined with FACING_YAW the unit looks into the board. Tuned per sculpt:
@@ -512,8 +512,8 @@ function useHasClips(kind: UnitKind): boolean {
 
 // Square selection frame (matches the tile shape), shared across all pieces.
 const SELECT_FRAME = (() => {
-  const o = 0.46;
-  const i = 0.37;
+  const o = 0.47; // just inside the tile pocket
+  const i = 0.42; // shows round the 25 mm base
   const shape = new THREE.Shape();
   shape.moveTo(-o, -o);
   shape.lineTo(o, -o);
@@ -844,13 +844,14 @@ function UnitPiece({ unit }: { unit: Unit }) {
           document.body.style.cursor = 'auto';
         }}
       >
-        {/* gilt miniature pedestal — emerald marble puck with a gold rim */}
+        {/* gilt miniature pedestal — emerald marble puck with a gold rim; its
+            foot is the real 25 mm base (UNIT_BASE) */}
         <mesh castShadow receiveShadow position={[0, 0.035, 0]}>
-          <cylinderGeometry args={[0.345, 0.385, 0.07, 28]} />
+          <cylinderGeometry args={[UNIT_BASE / 2 - 0.04, UNIT_BASE / 2, 0.07, 28]} />
           <meshStandardMaterial color="#122018" roughness={0.45} metalness={0.2} />
         </mesh>
         <mesh position={[0, 0.073, 0]}>
-          <cylinderGeometry args={[0.36, 0.36, 0.018, 28]} />
+          <cylinderGeometry args={[UNIT_BASE / 2 - 0.025, UNIT_BASE / 2 - 0.025, 0.018, 28]} />
           <meshStandardMaterial
             color="#caa85e"
             metalness={0.85}
@@ -896,8 +897,8 @@ export function Units() {
 
 // ---- MageStones & gravestones as solid, stacking coin-chips --------------
 
-const DISK_H = 0.08; // thin chip — only a hairline edge shows
-const DISK_R = TARGET_BASE / 2; // exactly the unit-base radius, so they align
+const DISK_H = TOKEN_H; // thin chip — only a hairline edge shows
+const DISK_R = TOKEN_R; // 25.4 mm coin on a 28 mm square (true scale)
 // The coin is re-centred to fill its texture; size the decal so it spans the
 // whole disk and drapes a touch past the edge → no metal rim shows on top.
 const DECAL = DISK_R * 2 * 1.08;

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { useTexture } from '@react-three/drei';
 import { NEXUS_CELLS, allCells, cellKey, edgeRotation, exists, N } from '../game/board';
-import type { Cell } from '../game/types';
+import type { Cell, PlayerColor } from '../game/types';
 import { besiegersOf, canNova, novaVictims, siegedPlayers, unitById } from '../game/rules';
 import { tutAllows } from '../ui/tutorial/restrict';
 import { BOARD, CELL, COLORS, FLOOR_Y, TABLE_HALF, TILE_SURFACE, TOKEN_H, TOKEN_R, cellToWorld } from './coords';
@@ -15,6 +15,20 @@ import { activeRestrict, attackTargetIds, moveDestinations, useGame } from '../s
 // trim lattice standing proud around each debossed tile pocket.
 const TILE_TOP = TILE_SURFACE; // 0.18 — tiles sit recessed
 const TILE_H = 0.16;
+// Home-row enamel, matched to the printed board (deeper than the unit colours
+// so the cream W / M / P letters stay readable on every team).
+const ENAMEL: Record<PlayerColor, string> = {
+  red: '#a03f34',
+  blue: '#1f6496',
+  green: '#196c36',
+  yellow: '#916814',
+};
+// Clockwise round the table from the top seat, as on the printed board.
+const SEAT_ORDER: PlayerColor[] = ['red', 'blue', 'green', 'yellow'];
+// Multiplied over the artwork on ordinary squares: deepens the greens in the
+// lit 3D scene to match the print.
+const ART_Y = TILE_TOP - 0.012; // the board artwork plane (border and gaps)
+const TILE_TINT = '#c2cbc5';
 const GOLD_TOP = 0.235; // gold lattice raised ~0.055 above the tiles
 const GOLD_H = 0.22;
 const TILE_INSET = 0.94; // tile size within the cell → thin gold trim
@@ -356,7 +370,7 @@ function Tile({
   // so the marble flows unbroken across the centre.
   const geom = useMemo(() => tileGeometry(cell), [cell]);
   const pos = cellToWorld(cell, 0);
-  const baseTint = baseColor ?? '#ffffff'; // ordinary squares show the art's own colours
+  const baseTint = baseColor ?? TILE_TINT; // ordinary squares show the art, deepened slightly
 
   return (
     <group position={[pos[0], 0, pos[2]]}>
@@ -402,7 +416,7 @@ function Tile({
                     : '#000000'
           }
           emissiveIntensity={
-            legal ? 0.4 : siege ? 0.55 : ritual ? 0.16 : baseColor ? 0.32 : 0
+            legal ? 0.4 : siege ? 0.55 : ritual ? 0.16 : baseColor ? 0.1 : 0
           }
         />
       </mesh>
@@ -411,9 +425,9 @@ function Tile({
           reads as that team's colour while the artwork still shows beneath.
           Hidden while under siege so the attacker's exact colour shows alone. */}
       {baseColor && !legal && !siege && (
-        <mesh position={[0, TILE_TOP + 0.012, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <mesh position={[0, TILE_TOP + 0.008, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <planeGeometry args={[CELL * TILE_INSET, CELL * TILE_INSET]} />
-          <meshBasicMaterial color={baseColor} transparent opacity={0.42} />
+          <meshBasicMaterial color={baseColor} transparent opacity={0.55} depthWrite={false} />
         </mesh>
       )}
 
@@ -506,6 +520,22 @@ function GoldInlay() {
   );
 }
 
+/** Which colour sits on each seat (0 top, clockwise). Seated players keep
+ *  their seats; any free seat gets a non-playing colour, in clockwise order
+ *  from the first player, so all four home rows always show a team colour. */
+function seatColors(players: PlayerColor[], seats: Record<PlayerColor, number>): PlayerColor[] {
+  const out: (PlayerColor | null)[] = [null, null, null, null];
+  for (const p of players) out[seats[p]] = p;
+  const start = SEAT_ORDER.indexOf(players[0] ?? 'red');
+  const spare = [1, 2, 3].map((i) => SEAT_ORDER[(start + i) % 4]).filter((c) => !players.includes(c));
+  const firstSeat = players.length ? seats[players[0]] : 0;
+  for (let i = 1; i < 4; i++) {
+    const seat = (firstSeat + i) % 4;
+    if (!out[seat]) out[seat] = spare.shift() ?? null;
+  }
+  return out.map((c, i) => c ?? SEAT_ORDER[i]);
+}
+
 /** The board artwork as a texture: sRGB, sharp at a glance angle. */
 function useBoardArt(url: string): THREE.Texture {
   const base = useTexture(url) as THREE.Texture;
@@ -525,14 +555,16 @@ function useBoardArt(url: string): THREE.Texture {
  */
 function BoardArt({ map }: { map: THREE.Texture }) {
   const size = ART_CELLS * CELL;
-  const top = TILE_TOP - 0.004;
+  // Kept well below the tiles' tops, and well above the slab, so no two
+  // surfaces are close enough to fight in the depth buffer (that flickered).
+  const top = TILE_TOP - 0.03;
   return (
     <group>
       <mesh position={[0, (TABLE_TOP_Y + top) / 2, 0]} receiveShadow castShadow>
         <boxGeometry args={[size, top - TABLE_TOP_Y, size]} />
         <meshStandardMaterial color={'#0a1c13'} roughness={1} metalness={0} envMapIntensity={0} />
       </mesh>
-      <mesh position={[0, top + 0.0005, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+      <mesh position={[0, ART_Y, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <planeGeometry args={[size, size]} />
         <meshStandardMaterial map={map} roughness={1} metalness={0} envMapIntensity={0} />
       </mesh>
@@ -546,7 +578,7 @@ function HomeLetters() {
   const map = useBoardArt(LETTERS_URL);
   const size = ART_CELLS * CELL;
   return (
-    <mesh position={[0, TILE_TOP + 0.014, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={1}>
+    <mesh position={[0, TILE_TOP + 0.016, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={1}>
       <planeGeometry args={[size, size]} />
       <meshBasicMaterial map={map} transparent depthWrite={false} toneMapped={false} />
     </mesh>
@@ -556,7 +588,7 @@ function HomeLetters() {
 /** Each seated player's Activated MageStone bank (the corner on their left):
  *  a wash of their colour in the gold ring, and every Activated stone their
  *  Mage holds stacked there as a coin. */
-function ActivatedBanks() {
+function ActivatedBanks({ colorBySeat }: { colorBySeat: PlayerColor[] }) {
   const game = useGame((s) => s.game);
   const tokens = useTokens();
   const counts = useMemo(() => {
@@ -570,14 +602,15 @@ function ActivatedBanks() {
   }, [game.stones]);
   return (
     <group>
-      {game.players.map((p) => {
-        const [x, z] = bankCentre(game.seats[p]);
+      {SEAT_ORDER.map((_, seat) => {
+        const p = colorBySeat[seat];
+        const [x, z] = bankCentre(seat);
         const n = counts.get(p) ?? 0;
         return (
-          <group key={p} position={[x, TILE_TOP - 0.004, z]}>
-            <mesh position={[0, 0.0015, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <group key={seat} position={[x, ART_Y, z]}>
+            <mesh position={[0, 0.006, 0]} rotation={[-Math.PI / 2, 0, 0]}>
               <circleGeometry args={[BANK_R, 48]} />
-              <meshBasicMaterial color={COLORS[p]} transparent opacity={0.45} depthWrite={false} />
+              <meshBasicMaterial color={ENAMEL[p]} transparent opacity={0.55} depthWrite={false} />
             </mesh>
             {tokens &&
               Array.from({ length: n }).map((_, i) => (
@@ -652,11 +685,10 @@ export function Board() {
 
   // Home-base tiles get their seated team's colour. Seats are decoupled from
   // colour, so look up which playing colour occupies each edge this game.
-  const seatColor = useMemo(() => {
-    const byRotation: Record<number, string> = {};
-    for (const p of game.players) byRotation[game.seats[p]] = COLORS[p];
-    return byRotation;
-  }, [game.players, game.seats]);
+  // Empty seats (2-player games) still show a real team colour: the colours
+  // not playing fill the free sides in clockwise order, as on the printed board.
+  const colorBySeat = useMemo(() => seatColors(game.players, game.seats), [game.players, game.seats]);
+  const seatColor = useMemo(() => colorBySeat.map((p) => ENAMEL[p]), [colorBySeat]);
 
   // While a Rite is running, the Nexus lights up in the ritualist's colour —
   // the four squares that have to stay clear of enemies for it to stand. Fixed
@@ -702,7 +734,7 @@ export function Board() {
         );
       })}
       <HomeLetters />
-      <ActivatedBanks />
+      <ActivatedBanks colorBySeat={colorBySeat} />
     </group>
   );
 }

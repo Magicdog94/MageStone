@@ -362,7 +362,7 @@ export function Scene() {
       shadows="percentage"
       // Low graphics renders at native resolution: a 2x retina canvas is 4x the pixels.
       dpr={lowGfx ? 1 : [1, 2]}
-      camera={{ position: [0, 20, 21], fov: 38 }}
+      camera={{ position: [0, 20, 21], fov: 38, near: 0.5 }}
       gl={{
         toneMapping: THREE.ACESFilmicToneMapping,
         toneMappingExposure: 1.16,

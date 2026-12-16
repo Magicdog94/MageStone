@@ -940,6 +940,54 @@ body:not(.ui-mobile) .hud:has(.leave-btn) .phase-track {
   padding-left: var(--space-2);
   border-left: 1px solid rgba(255, 255, 255, 0.08);
 }
+.pstat-stones {
+  gap: 6px;
+}
+/* six pips, one per stone needed: gold = Activated, silver = carried */
+.stone-pips {
+  display: inline-flex;
+  gap: 3px;
+}
+.stone-pips .pip {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1px solid rgba(236, 203, 120, 0.35);
+  background: rgba(0, 0, 0, 0.35);
+}
+.stone-pips .pip.gold {
+  background: radial-gradient(circle at 35% 35%, #fff1b8, #e0b04a 55%, #8a6418);
+  border-color: #f3d27a;
+  box-shadow: 0 0 6px rgba(255, 201, 74, 0.7);
+}
+.stone-pips .pip.silver {
+  background: radial-gradient(circle at 35% 35%, #ffffff, #b9bec4 55%, #6c7278);
+  border-color: #d6dade;
+}
+.stone-count {
+  font-size: var(--text-xs);
+  color: var(--ink-dim);
+}
+.pstat-stones.near-win .stone-count {
+  color: #ffd45e;
+  font-weight: 700;
+}
+.pstat-stones.near-win .stone-pips {
+  animation: near-win 1.2s ease-in-out infinite;
+}
+@keyframes near-win {
+  50% {
+    filter: drop-shadow(0 0 6px rgba(255, 212, 94, 0.95));
+  }
+}
+.player-strip.p4 .stone-pips .pip {
+  width: 6px;
+  height: 6px;
+}
+body.ui-mobile .stone-pips .pip {
+  width: 6px;
+  height: 6px;
+}
 .pstat-metric svg {
   color: var(--gold);
   opacity: 0.85;

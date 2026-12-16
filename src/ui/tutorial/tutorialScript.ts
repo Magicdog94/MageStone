@@ -450,7 +450,7 @@ export async function runTutorial(onDone: (completed: boolean) => void) {
     await note({
       id: 'wrap',
       title: 'One more way to win',
-      body: 'Conquest: kill every enemy Warrior. A player with no Warriors left is out at once, even with a Mage and Priest alive. Next, a practice game against the Easy bot: press Hint any time you are stuck.',
+      body: 'Conquest: kill every enemy Warrior. A player with no Warriors left is out, even with a Mage and Priest alive. In a 2-player game each side gets one Last Stand: the first time, one Warrior comes back at base. Next, a practice game against the Easy bot: press Hint any time you are stuck.',
       anchor: '.winner',
       placement: 'left',
       gotItLabel: 'Play practice game',

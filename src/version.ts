@@ -1,8 +1,9 @@
 // Bumped with each notable alpha update — shown in the landing footer.
-export const VERSION = 'v0.18.7-alpha';
+export const VERSION = 'v0.19.0-alpha';
 export const UPDATED = '16 December 2026';
 
 export const PATCH_NOTES = [
+  'v0.19.0 — LAST STAND. In a 2-player game, the first time you lose your last Warrior you are no longer out on the spot: one Warrior returns on a free square of your base. The second time, it is Conquest. Testing showed why. Hard bot against Hard bot, 2 out of 3 games ended in Conquest, as both sides raced to kill Warriors. With Last Stand, about 44% end in Conquest, 30% by MageStone and 26% by Ritual, so all three ways to win are worth playing for. Four-player games are unchanged (Last Stand made them stall). We also tested more Gravestones, a shorter first go and a Priest defence bonus; none of them helped, so none of them shipped.',
   'v0.18.7 — COLOUR-BLIND MODE. Settings now has a Colour-blind mode. It swaps the team colours for ones that stay apart with red-green colour blindness (Red turns vermillion, Green turns a blue-green) and marks the corners of every unit\'s square with its team symbol: Red ▲, Blue ■, Green ●, Yellow ⬢. The printed board artwork is unchanged.',
   'v0.18.6 — SEE WHAT JUST HAPPENED. When your go starts, a card on the left says what the last player did: which units moved and how far, what they collected, who they fought and any spells. Arrows in their colour on the board show where each unit went. Both clear when you make your first move, or close the card with the ×. And while a Rite is running, any move that lands on the Nexus is marked: a gold ring when it would break a rival\'s Rite, a red ring and a warning when it would break your own.',
   'v0.18.5 — SPELLS YOU CAN SEE. A Bolt now crackles across the board from the Mage to its target. A Nova sends a shockwave out over the 8 squares around the Mage. A raised Warrior rises in a column of light. While a Rite of the Nexus is running, a beam of light in the ritualist\'s colour rises from the Nexus, so everyone can see the clock is ticking. The effects play for bots and online opponents too.',

@@ -197,6 +197,9 @@ function buildGame(players: PlayerColor[], layout: StoneLayout, variant: 'dice' 
     graveBank: GRAVES_PER_PLAYER * players.length,
     resurrectedThisTurn: [],
     eliminated: [],
+    // Last Stand is a 2-player rule: in 4-player games it made games stall.
+    lastStand: players.length === 2,
+    lastStandUsed: [],
     kills: { red: 0, blue: 0, green: 0, yellow: 0 },
     winner: null,
     winMethod: null,

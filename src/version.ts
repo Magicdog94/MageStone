@@ -1,8 +1,9 @@
 // Bumped with each notable alpha update — shown in the landing footer.
-export const VERSION = 'v0.18.2-alpha';
+export const VERSION = 'v0.18.3-alpha';
 export const UPDATED = '16 December 2026';
 
 export const PATCH_NOTES = [
+  'v0.18.3 — CLEARER UNITS. You can now tell the three units apart at a glance. The Mage stands tallest and holds a glowing crystal in its team colour, the Priest wears a gold halo, and Warriors are the shortest. Every unit has a ring in its team colour on its square, so Green no longer blends into the green board, and team colours are stronger on the figures themselves.',
   'v0.18.2 — A FLAT BOARD. The board now lies flat like the real printed board: the raised gold frames around each square are gone, and the gold grid lines are printed on the board itself. Pieces and MageStones are unchanged.',
   'v0.18.1 — BOARD FIXES. The flicker on the new board is gone (some layers were drawn too close together). The green squares are deeper, the home rows use the same enamel colours as the printed board so the W, M and P letters read clearly, and in 2-player games the empty sides now show their own team colours too, with every corner bank tinted.',
   'v0.18.0 — A NEW BOARD. The game now uses the artwork of the printed board: green stone squares in a checker, a gold Nexus emblem, MageStone written around the centre circle and the border, and W, M and P on each home row. Everything is at the printed scale, with 28 mm squares, units on 25 mm bases and MageStone tokens 25.4 mm across. Each player now has an Activated MageStones bank in the corner on their left, and every stone their Mage activates stacks there for all to see.',

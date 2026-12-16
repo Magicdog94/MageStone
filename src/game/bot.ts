@@ -24,6 +24,7 @@
 import {
   MAX_WARRIORS,
   STONES_TO_WIN,
+  winStones,
   activate,
   attackTargets,
   availableDice,
@@ -196,7 +197,7 @@ function targetValue(state: GameState, t: Unit): number {
   let v = base + (state.ritual && state.ritual.priestId === t.id ? 60 : 0);
   // A mage already holding a winning stone count must die NOW — it wins the
   // moment it walks home. Weigh it like a ritual priest.
-  if (BRAIN.eval2 && t.kind === 'mage' && t.activated + t.carried >= STONES_TO_WIN) v += 90;
+  if (BRAIN.eval2 && t.kind === 'mage' && t.activated + t.carried >= winStones(state)) v += 90;
   // Activation is permanent, so a Mage's Activated stones are a threat that
   // cannot be undone: killing it only ever prises ONE of them loose. Price the
   // approach to six steeply, and count the already-Activated stones lying
@@ -225,7 +226,7 @@ function enemyStoneGift(state: GameState, me: PlayerColor, cell: Cell, n: number
     if (u.owner === me || u.kind !== 'mage') continue;
     const d = manhattan(u.cell, cell);
     const near = Math.max(0, 1 - d / 9); // 0 at nine squares away, 1 on the spot
-    const need = u.activated + n >= STONES_TO_WIN ? 3.2 : 1;
+    const need = u.activated + n >= winStones(state) ? 3.2 : 1;
     worst = Math.max(worst, near * need * n * 7);
   }
   return worst;
@@ -334,7 +335,7 @@ function candidateActions(state: GameState, level: BotLevel): Cand[] {
   const raceMage =
     level === 'hard' && BRAIN.eval2
       ? state.units.find(
-          (e) => e.owner !== me && e.kind === 'mage' && e.activated + e.carried >= STONES_TO_WIN,
+          (e) => e.owner !== me && e.kind === 'mage' && e.activated + e.carried >= winStones(state),
         )
       : undefined;
   const cands: Cand[] = [];
@@ -651,9 +652,9 @@ const TIER_RAMP = [0, 0, 9, 13, 26, 42, 0];
  * mildly so (^1.35), because unlike a ritual gamble each stone is banked
  * progress and the FIRST step has to be worth taking.
  */
-function raceScore(activated: number, carried: number): number {
-  const eff = Math.min(STONES_TO_WIN, activated + 0.55 * carried);
-  return BRAIN.raceValue * Math.pow(eff / STONES_TO_WIN, 1.35);
+function raceScore(activated: number, carried: number, need = STONES_TO_WIN): number {
+  const eff = Math.min(need, activated + 0.55 * carried);
+  return BRAIN.raceValue * Math.pow(eff / need, 1.35);
 }
 
 /** Expected value of `vic`'s units that `atk` can destroy on their next turn:
@@ -1015,7 +1016,7 @@ function budgetMageGetsHome(state: GameState, mage: Unit, occ: Uint8Array): bool
   if (state.unitsActedThisTurn.includes(mage.id)) return false;
   const home = baseCells(state, mage.owner);
   if (state.unitsMovedThisTurn.includes(mage.id)) {
-    return mage.activated < STONES_TO_WIN && home.some((c) => sameCell(c, mage.cell));
+    return mage.activated < winStones(state) && home.some((c) => sameCell(c, mage.cell));
   }
   if (slotsLeft(state, mage.owner) <= 0) return false;
   const reach = movesLeft(state, mage.owner);
@@ -1031,7 +1032,7 @@ function mageGetsHome(state: GameState, mage: Unit, hand: Hand, occ: Uint8Array)
   if (state.unitsActedThisTurn.includes(mage.id)) return false;
   const home = baseCells(state, mage.owner);
   if (state.unitsMovedThisTurn.includes(mage.id)) {
-    return mage.activated < STONES_TO_WIN && home.some((c) => sameCell(c, mage.cell));
+    return mage.activated < winStones(state) && home.some((c) => sameCell(c, mage.cell));
   }
   if (hand.mage <= 0) return false;
   const dist = routeDist(occ, mage.cell, hand.mage);
@@ -1215,16 +1216,16 @@ function sideScore(state: GameState, p: PlayerColor): number {
   if (mage) {
     const dBase = minDist(mage.cell, baseCells(state, p));
     const total = mage.activated + mage.carried;
-    if (mage.activated >= STONES_TO_WIN) {
+    if (mage.activated >= winStones(state)) {
       s += 900 - 45 * dBase; // walking home IS the win — a giant magnet
-    } else if (total >= STONES_TO_WIN) {
+    } else if (total >= winStones(state)) {
       s += 380 - 20 * dBase; // get home, activate, win
     } else {
       const stoneCells = state.stones.filter((st) => !st.carrier).map((st) => st.cell);
       // When held + loose stones can't reach 6, the race is gated behind
       // killing an enemy mage — chase stones far less, play the board more.
       const gate =
-        BRAIN.eval2 && mage.activated + mage.carried + stoneCells.length < STONES_TO_WIN ? 0.35 : 1;
+        BRAIN.eval2 && mage.activated + mage.carried + stoneCells.length < winStones(state) ? 0.35 : 1;
       // Pull toward the nearest loose stone, and — once carrying — back home to
       // activate. The old figures (22 falling 3/step, and a 10-point home pull)
       // could not pay for the walk, so Mages collected and then wandered:
@@ -1243,7 +1244,7 @@ function sideScore(state: GameState, p: PlayerColor): number {
       if (mage.carried > 0)
         s += BRAIN.race ? 34 - 5 * Math.min(dBase, 6) : 10 - 2 * Math.min(dBase, 5);
     }
-    if (BRAIN.race) s += raceScore(mage.activated, mage.carried);
+    if (BRAIN.race) s += raceScore(mage.activated, mage.carried, winStones(state));
     if (BRAIN.eval2) s += TIER_RAMP[Math.min(6, mage.activated)];
   } else {
     s -= 30; // mage off the board (queued respawn) — tempo and vulnerability
@@ -1354,7 +1355,7 @@ function evaluate(state: GameState, me: PlayerColor): number {
       const dHome = minDist(eMage.cell, baseCells(state, e));
       if (
         occ &&
-        eMage.activated + eMage.carried >= STONES_TO_WIN &&
+        eMage.activated + eMage.carried >= winStones(state) &&
         (budget
           ? budgetMageGetsHome(state, eMage, occ)
           : !!eHand && mageGetsHome(state, eMage, eHand, occ))
@@ -1362,11 +1363,11 @@ function evaluate(state: GameState, me: PlayerColor): number {
         // Their next activation walks it home and wins, on a die already on the
         // table. Nothing else on the board matters unless this activation stops it.
         v -= WIN * 0.4;
-      } else if (eMage.activated >= STONES_TO_WIN) {
+      } else if (eMage.activated >= winStones(state)) {
         // they win the moment that mage steps home — price it at the actual
         // chance their next roll covers the distance
         v -= 1600 * reachProb('mage', dHome);
-      } else if (eMage.activated + eMage.carried >= STONES_TO_WIN) {
+      } else if (eMage.activated + eMage.carried >= winStones(state)) {
         v -= 700 * reachProb('mage', dHome); // home → activate → win
       }
     }

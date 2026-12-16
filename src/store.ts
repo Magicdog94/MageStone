@@ -275,6 +275,8 @@ interface UIState {
     players?: number | PlayerColor[],
     stoneLayoutId?: string,
     bots?: Partial<Record<PlayerColor, BotLevel>>,
+    /** Optional variants: a shorter MageStone race, or no Rite. */
+    variants?: { stonesToWin?: number; noRitual?: boolean },
   ) => void;
   openModal: (modal: Exclude<ModalId, null>) => void;
   closeModal: () => void;
@@ -508,7 +510,7 @@ export const useGame = create<UIState>((set, get) => ({
       selectedDieId: null,
     })),
 
-  newGame: (players, stoneLayoutId, bots) =>
+  newGame: (players, stoneLayoutId, bots, variants) =>
     set((s) => {
       // Accept an explicit colour list, a player count, or fall back to the
       // last-used selection. createGame normalises into clockwise turn order.
@@ -518,7 +520,12 @@ export const useGame = create<UIState>((set, get) => ({
           ? s.playerColors
           : playerSet(players);
       const layoutId = stoneLayoutId ?? s.stoneLayoutId;
-      const game = createGame(colors, layoutId);
+      const base = createGame(colors, layoutId);
+      const game = {
+        ...base,
+        ...(variants?.stonesToWin ? { stonesToWin: variants.stonesToWin } : {}),
+        ...(variants?.noRitual ? { noRitual: true } : {}),
+      };
       return {
         game,
         playerColors: game.players,

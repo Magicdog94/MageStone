@@ -7,7 +7,7 @@ import type { CombatResult, Unit, UnitKind } from '../game/types';
 import { cellKey, sameCell } from '../game/board';
 import { COLORS, TEAM_SIDES, TILE_SURFACE, TOKEN_H, TOKEN_R, UNIT_BASE, cellToWorld } from './coords';
 import { activeRestrict, attackTargetIds, boltTargetIds, useGame, type DeathEvent } from '../store';
-import { combatOdds, plannedAttackers } from '../game/rules';
+import { combatOdds, plannedAttackers, winStones } from '../game/rules';
 import { useTokens, type TokenKind } from './tokens';
 
 const easeOutCubic = (x: number) => 1 - Math.pow(1 - x, 3);
@@ -1010,7 +1010,9 @@ function UnitPiece({ unit }: { unit: Unit }) {
           <meshBasicMaterial color={'#ffd54a'} transparent opacity={0.95} />
         </mesh>
       )}
-      {unit.kind === 'mage' && unit.activated + unit.carried >= 5 && <MageBeacon color={COLORS[unit.owner]} />}
+      {unit.kind === 'mage' && unit.activated + unit.carried >= winStones(game) - 1 && (
+        <MageBeacon color={COLORS[unit.owner]} />
+      )}
       {isTarget && (
         <mesh position={[0, 1.7, 0]} rotation={[Math.PI, 0, 0]}>
           <coneGeometry args={[0.16, 0.3, 4]} />

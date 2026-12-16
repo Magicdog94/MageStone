@@ -4,7 +4,7 @@ import { COLORS } from '../three/coords';
 import { useTokenUrl } from '../three/tokens';
 import { usePlayerLabel } from './playerNames';
 import { BOT_LABEL } from '../game/bot';
-import { magePowerDie, siegedPlayers, warriorCount } from '../game/rules';
+import { magePowerDie, siegedPlayers, warriorCount, winStones } from '../game/rules';
 import { StoneIcon, SwordIcon } from './Icons';
 
 /** Top status strip — one compact card per player: MageStones (carried +
@@ -16,6 +16,7 @@ export function PlayerStrip() {
   const label = usePlayerLabel();
   const goldUrl = useTokenUrl('activated');
   const sieged = siegedPlayers(game);
+  const need = winStones(game);
 
   return (
     <div className={`player-strip p${game.players.length}`}>
@@ -53,17 +54,17 @@ export function PlayerStrip() {
               )
             )}
             <span
-              className={`pstat-metric pstat-stones tip${activated + carried >= 5 ? ' near-win' : ''}`}
+              className={`pstat-metric pstat-stones tip${activated + carried >= need - 1 ? ' near-win' : ''}`}
               data-tut="activated"
-              data-tip={`MageStones: ${activated} Activated (gold), ${carried} carried (silver). Bring 6 to your base to win`}
+              data-tip={`MageStones: ${activated} Activated (gold), ${carried} carried (silver). Bring ${need} to your base to win`}
             >
               {goldUrl ? (
                 <img className="pstat-token" src={goldUrl} alt="" width={20} height={20} />
               ) : (
                 <StoneIcon size={20} />
               )}
-              <span className="stone-pips" aria-label={`${activated} activated, ${carried} carried, of 6`}>
-                {Array.from({ length: 6 }, (_, i) => (
+              <span className="stone-pips" aria-label={`${activated} activated, ${carried} carried, of ${need}`}>
+                {Array.from({ length: need }, (_, i) => (
                   <i
                     key={i}
                     className={i < activated ? 'pip gold' : i < activated + carried ? 'pip silver' : 'pip'}
@@ -71,7 +72,7 @@ export function PlayerStrip() {
                 ))}
               </span>
               <span className="stone-count" data-tut="carried">
-                {Math.min(6, activated + carried)}/6
+                {Math.min(need, activated + carried)}/{need}
               </span>
             </span>
             <span className="pstat-metric tip" data-tut="kills" data-tip="Enemies defeated">

@@ -1,7 +1,8 @@
 // Bot-vs-bot balance arena. Skipped in the normal test run; run with
 //   ARENA=1 ARENA_GAMES=40 ARENA_LEVEL=medium npx vitest run src/game/arena.test.ts
 // Optional dials: ARENA_PLAYERS=2|4, ARENA_SEED offset, and any rule knobs the
-// game state carries: ARENA_GRAVES (per player), ARENA_LAST=0|1 (Last Stand).
+// game state carries: ARENA_GRAVES (per player), ARENA_LAST=0|1 (Last Stand),
+// ARENA_STONES (stones to win), ARENA_NORITE=1.
 import { describe, it } from 'vitest';
 import { createGame } from './setup';
 import { chooseAction, setSearchBudget, type BotAction, type BotLevel } from './bot';
@@ -75,6 +76,8 @@ describe.skipIf(!ON)('arena', () => {
       ...g,
       ...(env.ARENA_GRAVES ? { graveBank: Number(env.ARENA_GRAVES) * g.players.length } : {}),
       ...(env.ARENA_LAST ? { lastStand: env.ARENA_LAST === '1' } : {}),
+      ...(env.ARENA_STONES ? { stonesToWin: Number(env.ARENA_STONES) } : {}),
+      ...(env.ARENA_NORITE === '1' ? { noRitual: true } : {}),
     });
     const tally: Record<string, number> = {};
     let firstWins = 0;
@@ -90,7 +93,7 @@ describe.skipIf(!ON)('arena', () => {
       rounds += r.rounds;
     }
     console.log(
-      `ARENA ${JSON.stringify({ games, level, players, tally, firstWinPct: Math.round((100 * firstWins) / Math.max(1, decided)), avgRounds: +(rounds / games).toFixed(1), knobs: { graves: env.ARENA_GRAVES, last: env.ARENA_LAST } })}`,
+      `ARENA ${JSON.stringify({ games, level, players, tally, firstWinPct: Math.round((100 * firstWins) / Math.max(1, decided)), avgRounds: +(rounds / games).toFixed(1), knobs: { graves: env.ARENA_GRAVES, last: env.ARENA_LAST, stones: env.ARENA_STONES, noRite: env.ARENA_NORITE } })}`,
     );
   }, 3_600_000);
 });

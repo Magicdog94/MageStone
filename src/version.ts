@@ -1,8 +1,9 @@
 // Bumped with each notable alpha update — shown in the landing footer.
-export const VERSION = 'v0.18.3-alpha';
+export const VERSION = 'v0.18.4-alpha';
 export const UPDATED = '16 December 2026';
 
 export const PATCH_NOTES = [
+  'v0.18.4 — SEE THE STONES RACE. Activated MageStones on the board now glow gold, so you can tell them from the silver ones that still have to be carried home. Each player card shows six pips instead of two numbers: gold for Activated stones, silver for carried ones, so you can see how close everyone is to 6. When a Mage holds 5 or more stones, its pips pulse and a column of light in its team colour rises from it, so a MageStone win never comes as a surprise.',
   'v0.18.3 — CLEARER UNITS. You can now tell the three units apart at a glance. The Mage stands tallest and holds a glowing crystal in its team colour, the Priest wears a gold halo, and Warriors are the shortest. Every unit has a ring in its team colour on its square, so Green no longer blends into the green board, and team colours are stronger on the figures themselves.',
   'v0.18.2 — A FLAT BOARD. The board now lies flat like the real printed board: the raised gold frames around each square are gone, and the gold grid lines are printed on the board itself. Pieces and MageStones are unchanged.',
   'v0.18.1 — BOARD FIXES. The flicker on the new board is gone (some layers were drawn too close together). The green squares are deeper, the home rows use the same enamel colours as the printed board so the W, M and P letters read clearly, and in 2-player games the empty sides now show their own team colours too, with every corner bank tinted.',

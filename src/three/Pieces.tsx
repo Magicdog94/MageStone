@@ -978,6 +978,7 @@ function UnitPiece({ unit }: { unit: Unit }) {
           <meshBasicMaterial color={'#ffd54a'} transparent opacity={0.95} />
         </mesh>
       )}
+      {unit.kind === 'mage' && unit.activated + unit.carried >= 5 && <MageBeacon color={COLORS[unit.owner]} />}
       {isTarget && (
         <mesh position={[0, 1.7, 0]} rotation={[Math.PI, 0, 0]}>
           <coneGeometry args={[0.16, 0.3, 4]} />
@@ -1018,6 +1019,92 @@ const SIDE_COLOR: Record<TokenKind, string> = {
   unactivated: '#9aa0a6', // silver
   gravestone: '#33363b', // dark iron
 };
+
+/** Soft radial glow sprite, shared by Activated stones and the Mage's beacon. */
+let glowTex: THREE.Texture | null = null;
+function glowTexture(): THREE.Texture {
+  if (glowTex) return glowTex;
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d')!;
+  const grad = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  grad.addColorStop(0, 'rgba(255,255,255,1)');
+  grad.addColorStop(0.45, 'rgba(255,255,255,0.45)');
+  grad.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 128, 128);
+  glowTex = new THREE.CanvasTexture(c);
+  return glowTex;
+}
+
+/** The warm halo under an Activated stone: it pulses slowly, so gold stones
+ *  that any Mage can use at once stand out from the silver ones that still
+ *  have to be carried home. */
+function ActivatedGlow({ phase }: { phase: number }) {
+  const ref = useRef<THREE.Mesh>(null);
+  useFrame(({ clock }) => {
+    const m = ref.current;
+    if (!m) return;
+    const t = clock.elapsedTime * 1.6 + phase;
+    m.scale.setScalar(1 + 0.08 * Math.sin(t));
+    (m.material as THREE.MeshBasicMaterial).opacity = 0.55 + 0.2 * Math.sin(t);
+  });
+  return (
+    <mesh ref={ref} position={[0, -DISK_H / 2 + 0.004, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+      <planeGeometry args={[DISK_R * 3.1, DISK_R * 3.1]} />
+      <meshBasicMaterial
+        map={glowTexture()}
+        color="#ffc94a"
+        transparent
+        opacity={0.6}
+        blending={THREE.AdditiveBlending}
+        depthWrite={false}
+        toneMapped={false}
+      />
+    </mesh>
+  );
+}
+
+/** A Mage holding 5 or more MageStones is one stone from a MageStone victory:
+ *  a column of light in its team colour rises from it so nobody is surprised. */
+function MageBeacon({ color }: { color: string }) {
+  const col = useRef<THREE.Mesh>(null);
+  const pool = useRef<THREE.Mesh>(null);
+  const tint = useMemo(() => ringTint(color), [color]);
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime;
+    if (col.current) (col.current.material as THREE.MeshBasicMaterial).opacity = 0.16 + 0.07 * Math.sin(t * 2.2);
+    if (pool.current) pool.current.scale.setScalar(1 + 0.1 * Math.sin(t * 2.2));
+  });
+  return (
+    <group>
+      <mesh ref={col} position={[0, 1.6, 0]}>
+        <cylinderGeometry args={[0.2, 0.36, 3.2, 24, 1, true]} />
+        <meshBasicMaterial
+          color={tint}
+          transparent
+          opacity={0.2}
+          side={THREE.DoubleSide}
+          blending={THREE.AdditiveBlending}
+          depthWrite={false}
+          toneMapped={false}
+        />
+      </mesh>
+      <mesh ref={pool} position={[0, 0.012, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[1.6, 1.6]} />
+        <meshBasicMaterial
+          map={glowTexture()}
+          color={tint}
+          transparent
+          opacity={0.7}
+          blending={THREE.AdditiveBlending}
+          depthWrite={false}
+          toneMapped={false}
+        />
+      </mesh>
+    </group>
+  );
+}
 
 /** A solid coin-chip the size of a unit base: a short metal cylinder with the
  *  background-keyed coin cut-out laid flat on top as a decal (no white, full
@@ -1060,6 +1147,7 @@ function TokenDisk({
           emissiveIntensity={0.2}
         />
       </mesh>
+      {kind === 'activated' && stackIndex === 0 && <ActivatedGlow phase={(cell.r * 7 + cell.c * 3) % 6} />}
       {/* coin cut-out laid flat on the top face (unlit so it reads like the photo) */}
       <mesh position={[0, DISK_H / 2 + 0.012, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[DECAL, DECAL]} />

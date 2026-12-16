@@ -14,7 +14,6 @@ export function PlayerStrip() {
   const game = useGame((s) => s.game);
   const bots = useGame((s) => s.bots);
   const label = usePlayerLabel();
-  const silverUrl = useTokenUrl('unactivated');
   const goldUrl = useTokenUrl('activated');
   const sieged = siegedPlayers(game);
 
@@ -53,21 +52,27 @@ export function PlayerStrip() {
                 </span>
               )
             )}
-            <span className="pstat-metric tip" data-tut="carried" data-tip="Unactivated MageStones (carried)">
-              {silverUrl ? (
-                <img className="pstat-token" src={silverUrl} alt="" width={20} height={20} />
-              ) : (
-                <StoneIcon size={20} />
-              )}
-              {carried}
-            </span>
-            <span className="pstat-metric tip" data-tut="activated" data-tip="Activated MageStones — 6 on your base wins">
+            <span
+              className={`pstat-metric pstat-stones tip${activated + carried >= 5 ? ' near-win' : ''}`}
+              data-tut="activated"
+              data-tip={`MageStones: ${activated} Activated (gold), ${carried} carried (silver). Bring 6 to your base to win`}
+            >
               {goldUrl ? (
                 <img className="pstat-token" src={goldUrl} alt="" width={20} height={20} />
               ) : (
                 <StoneIcon size={20} />
               )}
-              {activated}
+              <span className="stone-pips" aria-label={`${activated} activated, ${carried} carried, of 6`}>
+                {Array.from({ length: 6 }, (_, i) => (
+                  <i
+                    key={i}
+                    className={i < activated ? 'pip gold' : i < activated + carried ? 'pip silver' : 'pip'}
+                  />
+                ))}
+              </span>
+              <span className="stone-count" data-tut="carried">
+                {Math.min(6, activated + carried)}/6
+              </span>
             </span>
             <span className="pstat-metric tip" data-tut="kills" data-tip="Enemies defeated">
               <SwordIcon size={20} />

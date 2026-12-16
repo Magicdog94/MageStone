@@ -1149,8 +1149,11 @@ describe('TEST 11 — Ritual', () => {
 // ---- TEST 12 — Conquest ----------------------------------------------------
 
 describe('TEST 12 — Conquest', () => {
+  // These check elimination itself, so Last Stand (2-player) is spent already.
+  const noStand = (g: GameState): GameState => ({ ...g, lastStandUsed: ['red', 'blue'] });
+
   it('blocks respawns while an enemy Warrior holds the base, then eliminates', () => {
-    let g = acting(['red', 'blue']);
+    let g = noStand(acting(['red', 'blue']));
     // Strip Blue to its Mage and Priest, and seal its base with a red Warrior.
     g = {
       ...g,
@@ -1170,7 +1173,7 @@ describe('TEST 12 — Conquest', () => {
   });
 
   it('a queued respawn keeps a player alive while it can still come back', () => {
-    let g = acting(['red', 'blue']);
+    let g = noStand(acting(['red', 'blue']));
     g = { ...g, units: g.units.filter((u) => u.owner !== 'blue' || u.kind === 'mage') };
     g = place(g, 'red-w1', { r: 15, c: 8 });
     g = place(g, 'blue-m', { r: 8, c: 8 });
@@ -1180,7 +1183,7 @@ describe('TEST 12 — Conquest', () => {
   });
 
   it('a player with no live Warriors is out, even with a Mage and Priest standing', () => {
-    let g = acting(['red', 'blue']);
+    let g = noStand(acting(['red', 'blue']));
     g = { ...g, units: g.units.filter((u) => u.owner !== 'blue' || u.kind !== 'warrior' || u.id === 'blue-w1') };
     g = place(g, 'blue-m', { r: 8, c: 8 });
     g = give(g, 'blue-m', 1, 2);
@@ -1194,6 +1197,27 @@ describe('TEST 12 — Conquest', () => {
     const left = g.stones.filter((st) => st.cell.r === 8 && st.cell.c === 8 && !st.carrier);
     expect(left.length).toBe(3);
     expect(left.filter((st) => st.activated).length).toBe(2);
+  });
+
+  it('Last Stand: in 2-player the first loss of the last Warrior brings one back at base', () => {
+    let g = acting(['red', 'blue']);
+    expect(g.lastStand).toBe(true);
+    g = { ...g, units: g.units.filter((u) => u.owner !== 'blue' || u.kind !== 'warrior' || u.id === 'blue-w1') };
+    g = place(g, 'blue-w1', { r: 8, c: 8 });
+    g = checkVictory(defeatUnit(g, 'blue-w1'));
+    expect(g.eliminated).toEqual([]);
+    expect(g.winner).toBeNull();
+    const back = g.units.filter((u) => u.owner === 'blue' && u.kind === 'warrior');
+    expect(back.length).toBe(1);
+    expect(g.lastStandUsed).toEqual(['blue']);
+    // The second time there is no Last Stand: Conquest.
+    g = checkVictory(defeatUnit(g, back[0].id));
+    expect(g.eliminated).toEqual(['blue']);
+    expect(g.winMethod).toBe('Conquest');
+  });
+
+  it('Last Stand is off in 4-player games', () => {
+    expect(buildGame(['red', 'blue', 'green', 'yellow'], 'diamond').lastStand).toBe(false);
   });
 
   it('in a 4-player game the player is knocked out and the game carries on', () => {
@@ -1434,7 +1458,7 @@ describe('Stalemate — mutual siege', () => {
   });
 
   it('prefers Conquest when one side is actually wiped out', () => {
-    let g = mutualSiege();
+    let g: GameState = { ...mutualSiege(), lastStandUsed: ['red', 'blue'] };
     g = { ...g, units: g.units.filter((u) => u.owner === 'red') };
     g = checkVictory(g);
     expect(g.winMethod).toBe('Conquest');

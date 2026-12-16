@@ -1546,6 +1546,22 @@ export function checkVictory(state: GameState): GameState {
   for (const p of s.players) {
     if (s.eliminated.includes(p)) continue;
     if (warriorCount(s, p) > 0) continue;
+    // LAST STAND (2-player, v0.19.0): the first time a side loses its last
+    // Warrior, one Warrior returns on a free square of its base instead. Bot
+    // arena: Hard vs Hard ended 65% Conquest without it, 44% with it, with
+    // MageStone and Ritual wins rising to ~30% and ~26%.
+    if (s.lastStand && !(s.lastStandUsed ?? []).includes(p)) {
+      const free = baseCellsOf(s, p).find((c) => !unitAt(s, c));
+      if (free) {
+        s = {
+          ...s,
+          units: [...s.units, { id: `${p}-w-ls`, kind: 'warrior', owner: p, cell: { ...free }, carried: 0, activated: 0 }],
+          lastStandUsed: [...(s.lastStandUsed ?? []), p],
+          log: [...s.log, `${p}'s last Warrior falls, but a Warrior makes a Last Stand at their base!`],
+        };
+        continue;
+      }
+    }
     s = eliminatePlayer(s, p);
   }
 

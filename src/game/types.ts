@@ -178,6 +178,11 @@ export interface GameState {
   /** Squares a player may move per go in the budget variant (default
    *  MOVE_BUDGET) — the dial that sets the game's pace. */
   moveBudget?: number;
+  /** Last Stand: the first time a player loses their last Warrior, one
+   *  Warrior returns on a free square of their base instead of the player
+   *  being eliminated. Players who have used it are listed in `lastStandUsed`. */
+  lastStand?: boolean;
+  lastStandUsed?: PlayerColor[];
   /** Overrides how many times play must RETURN to the ritualist before a Rite
    *  pays out. Normally UNSET, and `ritualHoldOf` then uses 2 at every player
    *  count. A balance dial for the arena. */

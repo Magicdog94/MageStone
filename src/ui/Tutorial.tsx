@@ -235,8 +235,10 @@ const SECTIONS: Section[] = [
             Be the last player standing. A player with <em>no live Warriors</em> on the board is{' '}
             <em>eliminated</em> at once, even if their Mage and Priest are still standing: their
             pieces leave the board (the Mage’s stones stay where it stood) and they take no more
-            turns. In a 2-player game that is an instant Conquest Victory; in a 4-player game the
-            rest play on, skipping that player, until one is left. A fallen Mage or Priest normally
+            turns. In a 2-player game each side gets one <em>Last Stand</em>: the first time you
+            lose your last Warrior, one Warrior returns on a free square of your base instead. The
+            second time, it is a Conquest Victory for your opponent. In a 4-player game there is no
+            Last Stand, and the rest play on, skipping the eliminated player, until one is left. A fallen Mage or Priest normally
             respawns on its home square — if something stands there, it appears on the closest
             free square of the base instead — but while an <em>enemy</em> stands on any base square
             (a <em>siege</em>) they wait in a queue and only return once the base is clear again.

@@ -249,6 +249,7 @@ function SettingsModal() {
   const setSfxMuted = useGame((s) => s.setSfxMuted);
   const setFastDice = useGame((s) => s.setFastDice);
   const setLowGfx = useGame((s) => s.setLowGfx);
+  const setCvd = useGame((s) => s.setCvd);
   const setLayout = useGame((s) => s.setLayout);
   const openModal = useGame((s) => s.openModal);
   const closeModal = useGame((s) => s.closeModal);
@@ -348,6 +349,20 @@ function SettingsModal() {
           value={settings.lowGfx ? 'low' : 'full'}
           onChange={(v) => setLowGfx(v === 'low')}
           ariaLabel="Graphics"
+        />
+      </Field>
+      <Field
+        label="Colour-blind mode"
+        hint="Team colours that stay apart for red-green colour blindness, and a team symbol under every unit: Red ▲, Blue ■, Green ●, Yellow ⬢"
+      >
+        <Segmented<'off' | 'on'>
+          options={[
+            { value: 'off', label: 'Off' },
+            { value: 'on', label: 'On' },
+          ]}
+          value={settings.cvd ? 'on' : 'off'}
+          onChange={(v) => setCvd(v === 'on')}
+          ariaLabel="Colour-blind mode"
         />
       </Field>
       <Field label="Layout" hint="Mobile is a compact interface for phones (landscape)">

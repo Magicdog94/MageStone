@@ -33,6 +33,7 @@ import {
   unitById,
 } from './game/rules';
 import { sameCell } from './game/board';
+import { CVD_KEY, applyPalette, cvdAtStart } from './three/coords';
 import type { Cell, GameState, PlayerColor, UnitKind } from './game/types';
 import type { BotLevel } from './game/bot';
 import { suggestHint, type Hint } from './game/hint';
@@ -149,6 +150,8 @@ export interface Settings {
   /** Camera lock: keep the camera at its start position and ROTATE THE BOARD
    *  to face each human player instead (bots keep the last human's view). */
   cameraFix: boolean;
+  /** Colour-blind mode: safer team colours plus a team symbol under every unit. */
+  cvd: boolean;
 }
 
 interface UIState {
@@ -278,6 +281,7 @@ interface UIState {
   /** Frame rate is struggling: drop to Low, unless the player chose Full. */
   autoLowGfx: () => void;
   setCameraFix: (on: boolean) => void;
+  setCvd: (on: boolean) => void;
   setHovered: (unitId: string | null) => void;
 
   roll: () => void;
@@ -397,6 +401,7 @@ export const useGame = create<UIState>((set, get) => ({
         return false;
       }
     })(),
+    cvd: cvdAtStart,
   },
   viewOffset: 0,
   camResetNonce: 0,
@@ -523,6 +528,15 @@ export const useGame = create<UIState>((set, get) => ({
     set((s) =>
       s.settings.gfxAuto && !s.settings.lowGfx ? { settings: { ...s.settings, lowGfx: true } } : s,
     ),
+  setCvd: (on) => {
+    try {
+      localStorage.setItem(CVD_KEY, on ? '1' : '0');
+    } catch {
+      /* storage unavailable — applies for this session only */
+    }
+    applyPalette(on);
+    set((s) => ({ settings: { ...s.settings, cvd: on } }));
+  },
   setCameraFix: (on) => {
     try {
       localStorage.setItem('ms-camerafix', on ? '1' : '0');

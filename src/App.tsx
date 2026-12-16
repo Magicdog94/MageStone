@@ -28,6 +28,7 @@ export default function App() {
   useEffect(() => initSessionKeeper(), []);
   // Bumped when the browser takes the WebGL context away: remount a fresh scene.
   const sceneEpoch = useGame((s) => s.sceneEpoch);
+  const cvd = useGame((s) => s.settings.cvd);
 
   // Compact phone layout: a body class scopes the CSS overrides so it also
   // reaches the entry screens, modals and floating toggles (Settings → Layout).
@@ -70,9 +71,9 @@ export default function App() {
         <div className="app">
           {/* A physics/WebGL crash must never take the HUD + bots down with it. */}
           <SceneBoundary>
-            <Scene key={sceneEpoch} />
+            <Scene key={`${sceneEpoch}-${cvd ? 'cvd' : 'std'}`} />
           </SceneBoundary>
-          <HUD />
+          <HUD key={cvd ? 'cvd' : 'std'} />
           <BotDriver />
           <AlphaWelcome />
           <QuickStart />

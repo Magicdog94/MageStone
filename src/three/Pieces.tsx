@@ -1047,7 +1047,7 @@ function ActivatedGlow({ phase }: { phase: number }) {
     if (!m) return;
     const t = clock.elapsedTime * 1.6 + phase;
     m.scale.setScalar(1 + 0.08 * Math.sin(t));
-    (m.material as THREE.MeshBasicMaterial).opacity = 0.55 + 0.2 * Math.sin(t);
+    (m.material as THREE.MeshBasicMaterial).opacity = 0.75 + 0.2 * Math.sin(t);
   });
   return (
     <mesh ref={ref} position={[0, -DISK_H / 2 + 0.004, 0]} rotation={[-Math.PI / 2, 0, 0]}>

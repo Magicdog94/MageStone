@@ -70,7 +70,26 @@ const MODEL_URL: Record<UnitKind, string> = {
 // (no left-right squish) — only each sculpt's height/width ratio is nudged to a
 // shared value, which is what makes the differently-proportioned sculpts (e.g.
 // the stout Priest vs the lanky Mage) end up the same size on the board.
-const TARGET_HEIGHT = 1.2; // standing height, in board cells
+const TARGET_HEIGHT = 1.2; // tallest standing height (label anchor), in board cells
+// Each role stands at its own height so the three read apart at a glance: the
+// Mage towers over the line, the Priest sits between, the Warriors are the rank
+// and file. (They used to be normalised to one shared height, which made the
+// lanky Mage sculpt shrink to the smallest figure on the board.)
+const KIND_HEIGHT: Record<UnitKind, number> = { warrior: 1.0, priest: 1.12, mage: 1.3 };
+/** A brighter, purer version of the team colour for the ring on the square:
+ *  the board is green, so Green's ring needs real lift to stand off it. */
+const ringTintCache = new Map<string, THREE.Color>();
+function ringTint(hex: string): THREE.Color {
+  let c = ringTintCache.get(hex);
+  if (!c) {
+    const hsl = { h: 0, s: 0, l: 0 };
+    new THREE.Color(hex).getHSL(hsl);
+    c = new THREE.Color().setHSL(hsl.h, Math.min(1, hsl.s * 1.25), Math.min(0.62, hsl.l * 1.45));
+    ringTintCache.set(hex, c);
+  }
+  return c;
+}
+const heightOf = (kind: UnitKind) => KIND_HEIGHT[kind] ?? TARGET_HEIGHT;
 const TARGET_BASE = UNIT_BASE; // 25 mm base on a 28 mm square (true scale, see coords.ts)
 
 // Extra yaw per model to align its built-in forward axis to +Z (world), so that
@@ -102,6 +121,8 @@ interface ModelMetrics {
   minY: number; // lowest point Y (feet, scale 1)
   height: number; // total height (scale 1)
   baseDia: number; // base footprint diameter = max(baseX, baseZ) (scale 1)
+  topX: number; // X of the highest vertex (staff tip / head), scale 1
+  topZ: number; // Z of the highest vertex, scale 1
 }
 
 // Per-sculpt metrics are intrinsic to the geometry, so measure once and reuse
@@ -119,6 +140,8 @@ function measureModel(root: THREE.Object3D, url: string): ModelMetrics {
   const pts: { x: number; z: number; y: number }[] = [];
   let minY = Infinity;
   let maxY = -Infinity;
+  let topX = 0;
+  let topZ = 0;
   root.traverse((o) => {
     const mesh = o as THREE.Mesh;
     if (!mesh.isMesh) return;
@@ -127,7 +150,11 @@ function measureModel(root: THREE.Object3D, url: string): ModelMetrics {
       v.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld);
       pts.push({ x: v.x, z: v.z, y: v.y });
       if (v.y < minY) minY = v.y;
-      if (v.y > maxY) maxY = v.y;
+      if (v.y > maxY) {
+        maxY = v.y;
+        topX = v.x;
+        topZ = v.z;
+      }
     }
   });
   const height = maxY - minY || 1;
@@ -154,6 +181,8 @@ function measureModel(root: THREE.Object3D, url: string): ModelMetrics {
       minY: b.min.y,
       height,
       baseDia: Math.max(b.max.x - b.min.x, b.max.z - b.min.z) || 1,
+      topX,
+      topZ,
     };
   } else {
     metrics = {
@@ -162,6 +191,8 @@ function measureModel(root: THREE.Object3D, url: string): ModelMetrics {
       minY,
       height,
       baseDia: Math.max(maxX - minX, maxZ - minZ) || 1,
+      topX,
+      topZ,
     };
   }
   metricsCache.set(url, metrics);
@@ -267,7 +298,7 @@ function paintedGeometry(src: THREE.BufferGeometry, kind: UnitKind, colorHex: st
   // Every sculpt wears the same team-liveried steel — dark armour tones pulled
   // toward the team colour — so warriors, priests and mages read as one
   // consistently painted set (per the box minis).
-  const base = new THREE.Color('#3e434b').lerp(team, 0.3);
+  const base = new THREE.Color('#3e434b').lerp(team, 0.62);
   const dark = new THREE.Color('#211d1a'); // the mini's plain dark base disc
   let seed = 123456789;
   const rand = () => {
@@ -356,7 +387,7 @@ function StaticGLB({ url, color }: { url: string; color: string }) {
     // metrics scale linearly — no second traversal needed to re-centre.
     const m = measureModel(root, url);
     const hScale = TARGET_BASE / m.baseDia;
-    const vScale = TARGET_HEIGHT / m.height;
+    const vScale = heightOf(urlKind(url)) / m.height;
     root.scale.set(hScale, vScale, hScale);
     root.position.x = -m.cx * hScale;
     root.position.z = -m.cz * hScale;
@@ -399,7 +430,7 @@ function AnimatedGLB({
     });
     const m = measureModel(root, url);
     const hScale = TARGET_BASE / m.baseDia;
-    const vScale = TARGET_HEIGHT / m.height;
+    const vScale = heightOf(urlKind(url)) / m.height;
     root.scale.set(hScale, vScale, hScale);
     root.position.set(-m.cx * hScale, -m.minY * vScale, -m.cz * hScale);
     root.updateMatrixWorld(true);
@@ -460,6 +491,68 @@ function GLBUnit({
 
 // ---- Three distinct unit sculpts (team-tinted GLBs) ---------------------
 
+/** Where the sculpt's highest point (the Mage's staff tip, the Priest's head)
+ *  ends up once normalised onto its pedestal, in the unit's local space. */
+function useModelTop(kind: UnitKind): [number, number, number] {
+  const { scene } = useGLTF(MODEL_URL[kind]);
+  return useMemo(() => {
+    scene.updateMatrixWorld(true);
+    const m = measureModel(scene, MODEL_URL[kind]);
+    const hScale = TARGET_BASE / m.baseDia;
+    return [(m.topX - m.cx) * hScale, heightOf(kind), (m.topZ - m.cz) * hScale];
+  }, [scene, kind]);
+}
+
+/** The Mage's staff-tip focus: a small team-lit crystal with a soft glow halo,
+ *  pulsing gently, so the Mage is spotted at a glance from any camera angle. */
+function StaffGlow({ color }: { color: string }) {
+  const top = useModelTop('mage');
+  const core = useRef<THREE.Mesh>(null);
+  const halo = useRef<THREE.Mesh>(null);
+  const tint = useMemo(() => ringTint(color).clone().lerp(new THREE.Color('#ffffff'), 0.2), [color]);
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime;
+    if (core.current) core.current.rotation.y = t * 1.4;
+    if (halo.current) halo.current.scale.setScalar(1 + 0.12 * Math.sin(t * 2.6));
+  });
+  return (
+    <group position={[top[0], top[1] + 0.04, top[2]]}>
+      <mesh ref={core}>
+        <octahedronGeometry args={[0.07]} />
+        <meshStandardMaterial color={tint} emissive={tint} emissiveIntensity={2.2} toneMapped={false} />
+      </mesh>
+      <mesh ref={halo}>
+        <sphereGeometry args={[0.17, 16, 12]} />
+        <meshBasicMaterial
+          color={tint}
+          transparent
+          opacity={0.45}
+          blending={THREE.AdditiveBlending}
+          depthWrite={false}
+          toneMapped={false}
+        />
+      </mesh>
+    </group>
+  );
+}
+
+/** The Priest's halo: a thin gilt ring floating over its head. */
+function PriestHalo() {
+  const top = useModelTop('priest');
+  const ring = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => {
+    if (ring.current) ring.current.position.y = top[1] + 0.07 + 0.012 * Math.sin(clock.elapsedTime * 1.8);
+  });
+  return (
+    <group ref={ring} position={[top[0] * 0.5, top[1] + 0.07, top[2] * 0.5]}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[0.12, 0.018, 8, 32]} />
+        <meshStandardMaterial color="#ffe08a" emissive="#ffc94a" emissiveIntensity={1.6} metalness={0.6} roughness={0.25} toneMapped={false} />
+      </mesh>
+    </group>
+  );
+}
+
 function Warrior({ color, anim }: { color: string; anim: RefObject<UnitAnim> }) {
   // Team-tinted "Knight" GLB sculpt.
   return <GLBUnit url={MODEL_URL.warrior} color={color} anim={anim} />;
@@ -474,6 +567,7 @@ function Mage({ color, carried, anim }: { color: string; carried: number; anim: 
   return (
     <group>
       <GLBUnit url={MODEL_URL.mage} color={color} anim={anim} />
+      <StaffGlow color={color} />
       {/* carried MageStones orbit the mage */}
       <group ref={orbs} position={[0, 0.95, 0]}>
         {Array.from({ length: Math.min(carried, 6) }).map((_, i) => {
@@ -492,7 +586,12 @@ function Mage({ color, carried, anim }: { color: string; carried: number; anim: 
 
 function Priest({ color, anim }: { color: string; anim: RefObject<UnitAnim> }) {
   // Team-tinted "Priest" GLB sculpt.
-  return <GLBUnit url={MODEL_URL.priest} color={color} anim={anim} />;
+  return (
+    <group>
+      <GLBUnit url={MODEL_URL.priest} color={color} anim={anim} />
+      <PriestHalo />
+    </group>
+  );
 }
 
 const MESH: Record<
@@ -849,6 +948,16 @@ function UnitPiece({ unit }: { unit: Unit }) {
         <mesh castShadow receiveShadow position={[0, 0.035, 0]}>
           <cylinderGeometry args={[UNIT_BASE / 2 - 0.04, UNIT_BASE / 2, 0.07, 28]} />
           <meshStandardMaterial color="#122018" roughness={0.45} metalness={0.2} />
+        </mesh>
+        {/* team enamel ring on the square around the base, so every unit
+            reads as its side even on a board square of the same hue */}
+        <mesh position={[0, 0.005, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <ringGeometry args={[UNIT_BASE / 2 - 0.005, UNIT_BASE / 2 + 0.058, 40]} />
+          <meshBasicMaterial color="#0a0f0b" transparent opacity={0.75} depthWrite={false} />
+        </mesh>
+        <mesh position={[0, 0.007, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <ringGeometry args={[UNIT_BASE / 2 - 0.005, UNIT_BASE / 2 + 0.04, 40]} />
+          <meshBasicMaterial color={ringTint(COLORS[unit.owner])} toneMapped={false} />
         </mesh>
         <mesh position={[0, 0.073, 0]}>
           <cylinderGeometry args={[UNIT_BASE / 2 - 0.025, UNIT_BASE / 2 - 0.025, 0.018, 28]} />

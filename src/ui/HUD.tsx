@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { activeRestrict, attackOptions, tutAllows, unitActions, useGame } from '../store';
+import { activeRestrict, attackOptions, moveDestinations, tutAllows, unitActions, useGame } from '../store';
+import { NEXUS_CELLS } from '../game/board';
 import { useNet } from '../net/useNet';
 import { usePlayerLabel } from './playerNames';
 import { COLORS } from '../three/coords';
@@ -24,6 +25,7 @@ import {
 import { useTokenUrl } from '../three/tokens';
 import { EliminationToast } from './EliminationToast';
 import { PadControls } from './PadControls';
+import { LastGoCard } from './LastGoCard';
 import { PlayerStrip } from './PlayerStrip';
 import { SiegeBanner } from './SiegeBanner';
 import { TurnTimer } from './TurnTimer';
@@ -546,6 +548,23 @@ export function HUD() {
                   </div>
                 ) : null;
               })()}
+              {(() => {
+                // Warn before a move breaks a Rite: any unit landing on the
+                // Nexus does, your own included.
+                if (!game.ritual || !myTurn) return null;
+                const onNexus = moveDestinations(game, selectedUnit.id, null, tutRestrict).some((c) =>
+                  NEXUS_CELLS.some((n) => n.r === c.r && n.c === c.c),
+                );
+                if (!onNexus) return null;
+                const own = game.ritual.player === game.current;
+                return (
+                  <div className={`rite-warn${own ? ' own' : ''}`}>
+                    {own
+                      ? 'Careful: landing on a Nexus square (red ring) breaks your own Rite'
+                      : `Land on a Nexus square (gold ring) to break ${label(game.ritual.player)}'s Rite`}
+                  </div>
+                );
+              })()}
               <div className="unit-actions">
                 {/* Attack from the bar — no need to click the enemy on the board.
                     Warriors offer Single/Double/Triple (coordinated); a Mage a
@@ -680,6 +699,7 @@ export function HUD() {
 
       {/* (the running-commentary log box is gone — the engine still records
           game.log for toasts/debugging, it just isn't rendered) */}
+      <LastGoCard />
       <PadControls />
 
       <Modals />

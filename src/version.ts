@@ -1,8 +1,9 @@
 // Bumped with each notable alpha update — shown in the landing footer.
-export const VERSION = 'v0.18.5-alpha';
+export const VERSION = 'v0.18.6-alpha';
 export const UPDATED = '16 December 2026';
 
 export const PATCH_NOTES = [
+  'v0.18.6 — SEE WHAT JUST HAPPENED. When your go starts, a card on the left says what the last player did: which units moved and how far, what they collected, who they fought and any spells. Arrows in their colour on the board show where each unit went. Both clear when you make your first move, or close the card with the ×. And while a Rite is running, any move that lands on the Nexus is marked: a gold ring when it would break a rival\'s Rite, a red ring and a warning when it would break your own.',
   'v0.18.5 — SPELLS YOU CAN SEE. A Bolt now crackles across the board from the Mage to its target. A Nova sends a shockwave out over the 8 squares around the Mage. A raised Warrior rises in a column of light. While a Rite of the Nexus is running, a beam of light in the ritualist\'s colour rises from the Nexus, so everyone can see the clock is ticking. The effects play for bots and online opponents too.',
   'v0.18.4 — SEE THE STONES RACE. Activated MageStones on the board now glow gold, so you can tell them from the silver ones that still have to be carried home. Each player card shows six pips instead of two numbers: gold for Activated stones, silver for carried ones, so you can see how close everyone is to 6. When a Mage holds 5 or more stones, its pips pulse and a column of light in its team colour rises from it, so a MageStone win never comes as a surprise.',
   'v0.18.3 — CLEARER UNITS. You can now tell the three units apart at a glance. The Mage stands tallest and holds a glowing crystal in its team colour, the Priest wears a gold halo, and Warriors are the shortest. Every unit has a ring in its team colour on its square, so Green no longer blends into the green board, and team colours are stronger on the figures themselves.',

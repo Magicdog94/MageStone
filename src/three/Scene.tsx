@@ -1,4 +1,5 @@
 import { SpellEffects } from './SpellFx';
+import { GoTrails } from './GoTrails';
 import { lazy, Suspense, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
@@ -433,6 +434,7 @@ export function Scene() {
         </Suspense>
         <ClashEffect />
         <SpellEffects />
+        <GoTrails />
       </BoardSpin>
       <Suspense fallback={null}>
         <DiceLayer />

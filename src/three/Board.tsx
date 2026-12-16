@@ -8,7 +8,7 @@ import { besiegersOf, canNova, novaVictims, siegedPlayers, unitById } from '../g
 import { tutAllows } from '../ui/tutorial/restrict';
 import { BOARD, CELL, COLORS, FLOOR_Y, TABLE_HALF, TILE_SURFACE, TOKEN_H, TOKEN_R, cellToWorld } from './coords';
 import { useTokens } from './tokens';
-import { groundBumpTexture, planksBumpTexture, woodBumpTexture } from './textures';
+import { planksBumpTexture, woodBumpTexture } from './textures';
 import { activeRestrict, attackTargetIds, moveDestinations, useGame } from '../store';
 
 // Elevation stack (low → high): recessed map tiles, then the raised gold
@@ -27,11 +27,12 @@ const ENAMEL: Record<PlayerColor, string> = {
 const SEAT_ORDER: PlayerColor[] = ['red', 'blue', 'green', 'yellow'];
 // Multiplied over the artwork on ordinary squares: deepens the greens in the
 // lit 3D scene to match the print.
-const ART_Y = TILE_TOP - 0.012; // the board artwork plane (border and gaps)
+const ART_Y = TILE_TOP - 0.002; // the board artwork plane (border and gaps)
 const TILE_TINT = '#aab6ae';
-const GOLD_TOP = 0.235; // gold lattice raised ~0.055 above the tiles
 const GOLD_H = 0.22;
-const TILE_INSET = 0.94; // tile size within the cell → thin gold trim
+// Squares fill their whole cell: the board is flat printed card, and the gold
+// grid lines are part of the artwork, not raised trim.
+const TILE_INSET = 1;
 
 // The board artwork is the printed 508 × 508 mm board (28 mm squares), so the
 // game uses it at true scale: one cell = 28 mm, the whole board = 508/28 cells,
@@ -259,24 +260,6 @@ function tileGeometry(cell: Cell): THREE.BoxGeometry {
   return g;
 }
 
-// Shared materials ---------------------------------------------------------
-
-function useGoldMaterial(emissive = 0.12) {
-  // Clean uniform metallic gold — no texture map, so the trim reads as one
-  // smooth gilt surface (the old gradient map repeated per tile, looking "cut").
-  return useMemo(
-    () =>
-      new THREE.MeshStandardMaterial({
-        color: BOARD.gold,
-        roughness: 0.3,
-        metalness: 0.9,
-        emissive: new THREE.Color('#5a3f12'),
-        emissiveIntensity: emissive,
-      }),
-    [emissive],
-  );
-}
-
 /** A pulsing wash over a base tile whose owner is under siege (an enemy is
  *  standing on the base, so its Mage/Priest can't respawn). The owner's team
  *  wash is suppressed underneath and this overlay runs near-opaque, so the base
@@ -344,7 +327,6 @@ function Tile({
   siege,
   ritual,
   map,
-  bump,
 }: {
   cell: Cell;
   legal: boolean;
@@ -362,7 +344,6 @@ function Tile({
    *  else null. */
   ritual: string | null;
   map: THREE.Texture;
-  bump: THREE.Texture;
 }) {
   const moveTo = useGame((s) => s.moveTo);
   // Every tile samples its slice of the emerald-marble surface — including the
@@ -393,8 +374,6 @@ function Tile({
       >
         <meshStandardMaterial
           map={map}
-          bumpMap={bump}
-          bumpScale={0.025}
           // The emerald-marble texture carries the colour; tiles multiply it with
           // a neutral stone tint (or team/nexus tint). Home bases tint toward their
           // team colour so ownership reads at a glance; the Nexus is gilded.
@@ -466,56 +445,6 @@ function Tile({
         </mesh>
       )}
       {hint && <HintRing />}
-    </group>
-  );
-}
-
-/** Raised gold lattice: one frame-ring per cell, standing proud around each
- *  recessed tile so the trim reads as an embossed grid. */
-function GoldInlay() {
-  const cells = useMemo(() => allCells(), []);
-  const mat = useGoldMaterial(0.14);
-  const ring = useMemo(() => {
-    const outer = CELL / 2;
-    const inner = (CELL * (TILE_INSET + 0.03)) / 2; // hole slightly > tile → clean reveal
-    const s = new THREE.Shape();
-    s.moveTo(-outer, -outer);
-    s.lineTo(outer, -outer);
-    s.lineTo(outer, outer);
-    s.lineTo(-outer, outer);
-    s.lineTo(-outer, -outer);
-    const hole = new THREE.Path();
-    hole.moveTo(-inner, -inner);
-    hole.lineTo(inner, -inner);
-    hole.lineTo(inner, inner);
-    hole.lineTo(-inner, inner);
-    hole.lineTo(-inner, -inner);
-    s.holes.push(hole);
-    return new THREE.ExtrudeGeometry(s, {
-      depth: GOLD_H,
-      bevelEnabled: true,
-      bevelThickness: 0.03,
-      bevelSize: 0.02,
-      bevelSegments: 1,
-    });
-  }, []);
-
-  return (
-    <group>
-      {cells.map((cell) => {
-        const pos = cellToWorld(cell, 0);
-        return (
-          <mesh
-            key={cellKey(cell)}
-            geometry={ring}
-            material={mat}
-            position={[pos[0], GOLD_TOP - GOLD_H, pos[2]]}
-            rotation={[-Math.PI / 2, 0, 0]}
-            castShadow
-            receiveShadow
-          />
-        );
-      })}
     </group>
   );
 }
@@ -644,7 +573,6 @@ function BankCoin({ index, texture }: { index: number; texture: THREE.Texture })
 export function Board() {
   const cells = useMemo(() => allCells(), []);
   const map = useBoardArt(ART_URL);
-  const bump = useMemo(() => groundBumpTexture(), []);
   const game = useGame((s) => s.game);
   const selUnit = useGame((s) => s.selectedUnitId);
   const selDie = useGame((s) => s.selectedDieId);
@@ -712,7 +640,6 @@ export function Board() {
       <Tabletop />
       <TableStand />
       <BoardArt map={map} />
-      <GoldInlay />
       {cells.map((cell) => {
         const k = cellKey(cell);
         const rot = edgeRotation(cell.r, cell.c);
@@ -722,7 +649,6 @@ export function Board() {
             key={k}
             cell={cell}
             map={map}
-            bump={bump}
             legal={legalKeys.has(k)}
             target={targetKeys.has(k)}
             nova={novaCells.get(k) ?? null}

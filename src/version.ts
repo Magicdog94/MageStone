@@ -1,8 +1,9 @@
 // Bumped with each notable alpha update — shown in the landing footer.
-export const VERSION = 'v0.18.1-alpha';
+export const VERSION = 'v0.18.2-alpha';
 export const UPDATED = '16 December 2026';
 
 export const PATCH_NOTES = [
+  'v0.18.2 — A FLAT BOARD. The board now lies flat like the real printed board: the raised gold frames around each square are gone, and the gold grid lines are printed on the board itself. Pieces and MageStones are unchanged.',
   'v0.18.1 — BOARD FIXES. The flicker on the new board is gone (some layers were drawn too close together). The green squares are deeper, the home rows use the same enamel colours as the printed board so the W, M and P letters read clearly, and in 2-player games the empty sides now show their own team colours too, with every corner bank tinted.',
   'v0.18.0 — A NEW BOARD. The game now uses the artwork of the printed board: green stone squares in a checker, a gold Nexus emblem, MageStone written around the centre circle and the border, and W, M and P on each home row. Everything is at the printed scale, with 28 mm squares, units on 25 mm bases and MageStone tokens 25.4 mm across. Each player now has an Activated MageStones bank in the corner on their left, and every stone their Mage activates stacks there for all to see.',
   'v0.17.2 — A LEADERBOARD. Under Game Results there is now a Leaderboard ranking every hotseat player by wins, with Played, Win, Lost and Kills for each. First place wears a gold crown, second silver and third bronze, and everyone else is numbered from 4 down, with no limit. It counts every game already in Game Results and every game played from now on. Ties go to fewer losses, then more kills. A Defeat by Rage Quit counts as a loss, and a draw counts as a game played. Names are matched ignoring capitals and spaces. No result has been removed.',

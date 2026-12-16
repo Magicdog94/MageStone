@@ -1,8 +1,9 @@
 // Bumped with each notable alpha update — shown in the landing footer.
-export const VERSION = 'v0.18.4-alpha';
+export const VERSION = 'v0.18.5-alpha';
 export const UPDATED = '16 December 2026';
 
 export const PATCH_NOTES = [
+  'v0.18.5 — SPELLS YOU CAN SEE. A Bolt now crackles across the board from the Mage to its target. A Nova sends a shockwave out over the 8 squares around the Mage. A raised Warrior rises in a column of light. While a Rite of the Nexus is running, a beam of light in the ritualist\'s colour rises from the Nexus, so everyone can see the clock is ticking. The effects play for bots and online opponents too.',
   'v0.18.4 — SEE THE STONES RACE. Activated MageStones on the board now glow gold, so you can tell them from the silver ones that still have to be carried home. Each player card shows six pips instead of two numbers: gold for Activated stones, silver for carried ones, so you can see how close everyone is to 6. When a Mage holds 5 or more stones, its pips pulse and a column of light in its team colour rises from it, so a MageStone win never comes as a surprise.',
   'v0.18.3 — CLEARER UNITS. You can now tell the three units apart at a glance. The Mage stands tallest and holds a glowing crystal in its team colour, the Priest wears a gold halo, and Warriors are the shortest. Every unit has a ring in its team colour on its square, so Green no longer blends into the green board, and team colours are stronger on the figures themselves.',
   'v0.18.2 — A FLAT BOARD. The board now lies flat like the real printed board: the raised gold frames around each square are gone, and the gold grid lines are printed on the board itself. Pieces and MageStones are unchanged.',

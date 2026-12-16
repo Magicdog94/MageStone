@@ -5,7 +5,7 @@ import { useFrame } from '@react-three/fiber';
 import { Billboard, useAnimations, useGLTF } from '@react-three/drei';
 import type { CombatResult, Unit, UnitKind } from '../game/types';
 import { cellKey, sameCell } from '../game/board';
-import { COLORS, TILE_SURFACE, TOKEN_H, TOKEN_R, UNIT_BASE, cellToWorld } from './coords';
+import { COLORS, TEAM_SIDES, TILE_SURFACE, TOKEN_H, TOKEN_R, UNIT_BASE, cellToWorld } from './coords';
 import { activeRestrict, attackTargetIds, boltTargetIds, useGame, type DeathEvent } from '../store';
 import { combatOdds, plannedAttackers } from '../game/rules';
 import { useTokens, type TokenKind } from './tokens';
@@ -753,6 +753,36 @@ function WinLabel({ y, pct }: { y: number; pct: number }) {
   );
 }
 
+/** Colour-blind mode: a flat team symbol on the square in front of the base
+ *  (▲ Red, ■ Blue, ● Green, ⬢ Yellow), so a side never rests on colour alone. */
+function TeamSymbol({ owner }: { owner: Unit['owner'] }) {
+  const sides = TEAM_SIDES[owner];
+  // Point the triangle "up" the board and stand the square on its side.
+  const spin = sides === 3 ? Math.PI / 2 : sides === 4 ? Math.PI / 4 : 0;
+  // One in each corner of the square, so some are always in view whichever
+  // way the unit faces and wherever the camera sits.
+  const R = 0.565;
+  return (
+    <group position={[0, 0.009, 0]}>
+      {[1, 3, 5, 7].map((k) => {
+        const a = (k * Math.PI) / 4;
+        return (
+          <group key={k} position={[Math.cos(a) * R, 0, Math.sin(a) * R]} rotation={[-Math.PI / 2, 0, 0]}>
+            <mesh rotation={[0, 0, spin]} renderOrder={4}>
+              <circleGeometry args={[0.095, sides]} />
+              <meshBasicMaterial color="#0a0f0b" />
+            </mesh>
+            <mesh rotation={[0, 0, spin]} position={[0, 0, 0.004]} renderOrder={5}>
+              <circleGeometry args={[0.065, sides]} />
+              <meshBasicMaterial color="#f4f1e6" toneMapped={false} />
+            </mesh>
+          </group>
+        );
+      })}
+    </group>
+  );
+}
+
 function UnitPiece({ unit }: { unit: Unit }) {
   const game = useGame((s) => s.game);
   const selectedUnitId = useGame((s) => s.selectedUnitId);
@@ -762,6 +792,7 @@ function UnitPiece({ unit }: { unit: Unit }) {
   const hovered = useGame((s) => s.hoveredUnitId === unit.id);
   const online = useGame((s) => s.online);
   const myColor = useGame((s) => s.myColor);
+  const cvd = useGame((s) => s.settings.cvd);
 
   const selected = selectedUnitId === unit.id;
   const bots = useGame((s) => s.bots);
@@ -959,6 +990,7 @@ function UnitPiece({ unit }: { unit: Unit }) {
           <ringGeometry args={[UNIT_BASE / 2 - 0.005, UNIT_BASE / 2 + 0.04, 40]} />
           <meshBasicMaterial color={ringTint(COLORS[unit.owner])} toneMapped={false} />
         </mesh>
+        {cvd && <TeamSymbol owner={unit.owner} />}
         <mesh position={[0, 0.073, 0]}>
           <cylinderGeometry args={[UNIT_BASE / 2 - 0.025, UNIT_BASE / 2 - 0.025, 0.018, 28]} />
           <meshStandardMaterial

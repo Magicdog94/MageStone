@@ -16,12 +16,43 @@ export function cellToWorld(cell: Cell, y = 0): [number, number, number] {
   return [(cell.c - OFFSET) * CELL, y, (cell.r - OFFSET) * CELL];
 }
 
-export const COLORS: Record<PlayerColor, string> = {
+const STANDARD: Record<PlayerColor, string> = {
   red: '#c0392b',
   blue: '#2e6da4',
   green: '#3a8a4f',
   yellow: '#c9a227',
 };
+// Colour-blind friendly team colours (from the Okabe-Ito palette): red and
+// green become vermillion and bluish green, which differ in lightness as well
+// as hue, so they still part for red-green colour blindness.
+const CVD: Record<PlayerColor, string> = {
+  red: '#d55e00',
+  blue: '#0072b2',
+  green: '#009e73',
+  yellow: '#f0e442',
+};
+
+export const CVD_KEY = 'ms-cvd';
+const cvdSaved = (() => {
+  try {
+    return localStorage.getItem(CVD_KEY) === '1';
+  } catch {
+    return false;
+  }
+})();
+
+/** Team colours. Mutated in place by `applyPalette`, so every reader keeps
+ *  one reference; the scene and HUD are remounted when it changes. */
+export const COLORS: Record<PlayerColor, string> = { ...(cvdSaved ? CVD : STANDARD) };
+
+export function applyPalette(cvd: boolean) {
+  Object.assign(COLORS, cvd ? CVD : STANDARD);
+}
+export const cvdAtStart = cvdSaved;
+
+/** Team symbols shown under each unit in colour-blind mode, so a team never
+ *  rests on colour alone: polygon side counts for a flat marker. */
+export const TEAM_SIDES: Record<PlayerColor, number> = { red: 3, blue: 4, green: 32, yellow: 6 };
 
 // Top surface of the (debossed) marble tiles, where pieces stand — set below
 // the raised gold trim so tiles read as recessed pockets.

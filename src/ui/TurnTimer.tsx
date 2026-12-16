@@ -10,7 +10,7 @@ export function TurnTimer({ width }: { width?: number }) {
   const winner = useGame((s) => s.game.winner);
   const turnSeconds = useGame((s) => s.settings.turnSeconds);
   const modal = useGame((s) => s.modal);
-  const tutorial = useGame((s) => s.tutorial);
+  const tutorial = useGame((s) => s.tutorial || !!s.puzzle);
   const quickStart = useGame((s) => s.quickStart || s.welcomeOpen);
   const endActivation = useGame((s) => s.endActivation);
 

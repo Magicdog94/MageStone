@@ -217,6 +217,7 @@ function restoreLocal(snap: LocalSnapshot, source: string): boolean {
     started: true,
     matchId: typeof snap.matchId === 'string' && snap.matchId ? snap.matchId : newMatchId(),
     tutorial: false,
+    puzzle: null,
     tutRestrict: null,
     modal: null,
     selectedUnitId: null,
@@ -261,7 +262,7 @@ useGame.subscribe((state, prev) => {
   const over = gameOver(state.game);
   if (!over && state.game.turn === 1) hotseatArmed = true;
   if (!over || gameOver(prev.game) || !hotseatArmed) return;
-  if (state.online || state.tutorial || !state.started) return;
+  if (state.online || state.tutorial || state.puzzle || !state.started) return;
   const result = buildResult(state.game, state.bots, readHotseatName(), state.matchId);
   if (!result) return;
   hotseatArmed = false;

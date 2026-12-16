@@ -4341,3 +4341,63 @@ body.ui-mobile .hint-note {
 body.ui-mobile .last-go {
   display: none;
 }
+
+/* Daily puzzle brief / verdict, on the left under the phase tracker */
+.puzzle-panel {
+  position: absolute;
+  top: 190px;
+  left: var(--space-4);
+  z-index: 6;
+  width: 280px;
+  padding: 12px 16px;
+  text-align: center;
+  background: linear-gradient(180deg, var(--panel-1), var(--panel-2));
+  border: 1px solid var(--gold-line);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-panel);
+  pointer-events: auto;
+}
+.puzzle-panel.solved {
+  border-color: #ffd45e;
+  box-shadow: 0 0 0 1px #ffd45e, 0 0 28px rgba(255, 212, 94, 0.45);
+}
+.puzzle-panel.failed {
+  border-color: rgba(255, 138, 122, 0.7);
+}
+.puzzle-eyebrow {
+  font-family: var(--display);
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.puzzle-title {
+  font-family: var(--display);
+  font-size: var(--text-lg);
+  color: var(--gold-bright);
+  margin: 2px 0 4px;
+}
+.puzzle-goal,
+.puzzle-verdict,
+.puzzle-hint {
+  font-size: var(--text-sm);
+  color: var(--ink);
+}
+.puzzle-panel.solved .puzzle-verdict {
+  color: #ffd45e;
+  font-weight: 700;
+}
+.puzzle-panel.failed .puzzle-verdict {
+  color: #ff8a7a;
+}
+.puzzle-hint {
+  margin-top: 6px;
+  font-style: italic;
+  color: var(--ink-dim);
+}
+.puzzle-actions {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 10px;
+}

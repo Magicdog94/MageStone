@@ -326,6 +326,7 @@ function Tile({
   baseColor,
   siege,
   ritual,
+  riteBreak,
   map,
 }: {
   cell: Cell;
@@ -343,6 +344,9 @@ function Tile({
   /** Ritualist's colour when this cell is a Nexus square and a Rite is RUNNING,
    *  else null. */
   ritual: string | null;
+  /** A legal move here would land on the Nexus while a Rite runs and break
+   *  it: 'own' (your own Rite, a mistake) or 'enemy' (a rival's — good). */
+  riteBreak: 'own' | 'enemy' | null;
   map: THREE.Texture;
 }) {
   const moveTo = useGame((s) => s.moveTo);
@@ -415,8 +419,12 @@ function Tile({
 
       {legal && (
         <mesh position={[0, TILE_TOP + 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <ringGeometry args={[0.16, 0.3, 24]} />
-          <meshBasicMaterial color={'#eafff6'} transparent opacity={0.85} />
+          <ringGeometry args={riteBreak ? [0.2, 0.4, 24] : [0.16, 0.3, 24]} />
+          <meshBasicMaterial
+            color={riteBreak === 'own' ? '#ff5a4d' : riteBreak === 'enemy' ? '#ffd45e' : '#eafff6'}
+            transparent
+            opacity={0.9}
+          />
         </mesh>
       )}
       {target && (
@@ -656,6 +664,13 @@ export function Board() {
             baseColor={baseColor}
             siege={rot !== null ? siegeGlowBySeat.get(rot) ?? null : null}
             ritual={ritualColor && ritualKeys.has(k) ? ritualColor : null}
+            riteBreak={
+              game.ritual && legalKeys.has(k) && ritualKeys.has(k)
+                ? game.ritual.player === game.current
+                  ? 'own'
+                  : 'enemy'
+                : null
+            }
           />
         );
       })}

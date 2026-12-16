@@ -4276,3 +4276,68 @@ body.ui-mobile .hint-note {
     display: none;
   }
 }
+
+/* Rite warning in the unit panel: gold when you can break a rival's Rite, red
+   when a move would break your own */
+.rite-warn {
+  margin-top: 4px;
+  font-size: var(--text-xs);
+  color: #ffd45e;
+}
+.rite-warn.own {
+  color: #ff8a7a;
+}
+
+/* "Green's last go" card: what the previous player just did */
+.last-go {
+  position: absolute;
+  top: 190px;
+  left: var(--space-4);
+  width: 250px;
+  padding: 8px 12px 10px;
+  background: linear-gradient(180deg, var(--panel-1), var(--panel-2));
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-left: 3px solid var(--pc);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-panel);
+  font-size: var(--text-xs);
+  color: var(--ink);
+  pointer-events: auto;
+  animation: elim-in 0.3s ease-out;
+}
+.last-go-head {
+  display: flex;
+  align-items: baseline;
+  font-family: var(--display);
+  letter-spacing: 0.5px;
+  margin-bottom: 4px;
+}
+.last-go-name {
+  color: var(--pc);
+  font-weight: 700;
+}
+.last-go-x {
+  margin-left: auto;
+  background: none;
+  border: none;
+  color: var(--ink-dim);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 2px;
+}
+.last-go ul {
+  margin: 0;
+  padding-left: 16px;
+}
+.last-go li {
+  margin: 2px 0;
+}
+.last-go-foot {
+  margin-top: 4px;
+  color: var(--ink-dim);
+  font-style: italic;
+}
+body.ui-mobile .last-go {
+  display: none;
+}

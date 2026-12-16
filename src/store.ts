@@ -37,6 +37,7 @@ import { CVD_KEY, applyPalette, cvdAtStart } from './three/coords';
 import type { Cell, GameState, PlayerColor, UnitKind } from './game/types';
 import type { BotLevel } from './game/bot';
 import { suggestHint, type Hint } from './game/hint';
+import { puzzleById } from './game/puzzles';
 import { TUT_LOCK, tutAllows, type TutRestrict } from './ui/tutorial/restrict';
 
 export type HealthBarMode = 'off' | 'always' | 'hover';
@@ -240,6 +241,11 @@ interface UIState {
   tutorial: boolean;
   /** Live task guardrails (hands-on tutorial only) — see TutRestrict above. */
   tutRestrict: TutRestrict | null;
+  /** Id of the daily puzzle being played, or null. Puzzles are never recorded
+   *  in Game Results, saved for Resume Match or timed. */
+  puzzle: string | null;
+  /** Load a puzzle's position (also used to try again). */
+  startPuzzle: (id: string) => void;
   setTutRestrict: (r: TutRestrict | null) => void;
 
   /** Online multiplayer: true for a networked match; `myColor` is the colour this
@@ -411,6 +417,7 @@ export const useGame = create<UIState>((set, get) => ({
   started: false,
   matchId: newMatchId(),
   tutorial: false,
+  puzzle: null,
   tutRestrict: null,
   online: false,
   myColor: null,
@@ -426,6 +433,7 @@ export const useGame = create<UIState>((set, get) => ({
       botController: isHost,
       started: true,
       tutorial: false,
+      puzzle: null,
       tutRestrict: null,
       modal: null,
       selectedUnitId: null,
@@ -443,6 +451,7 @@ export const useGame = create<UIState>((set, get) => ({
       botController: true,
       started: false,
       tutorial: false,
+      puzzle: null,
       tutRestrict: null,
       modal: 'newGame',
       game: createGame(s.playerColors, s.stoneLayoutId),
@@ -450,6 +459,29 @@ export const useGame = create<UIState>((set, get) => ({
       selectedDieId: null,
       rolling: false,
     })),
+
+  startPuzzle: (id) => {
+    const p = puzzleById(id);
+    if (!p) return;
+    set({
+      online: false,
+      myColor: null,
+      bots: {},
+      botController: true,
+      started: true,
+      tutorial: false,
+      tutRestrict: null,
+      puzzle: id,
+      modal: null,
+      game: p.build(),
+      matchId: newMatchId(),
+      selectedUnitId: null,
+      selectedDieId: null,
+      hoveredUnitId: null,
+      undoPoint: null,
+      rolling: false,
+    });
+  },
 
   startTutorial: () =>
     set({
@@ -459,6 +491,7 @@ export const useGame = create<UIState>((set, get) => ({
       botController: true,
       started: true,
       tutorial: true,
+      puzzle: null,
       tutRestrict: null,
       modal: null,
       game: createTutorialGame(),
@@ -502,6 +535,7 @@ export const useGame = create<UIState>((set, get) => ({
         started: true,
         matchId: newMatchId(),
         tutorial: false,
+        puzzle: null,
         tutRestrict: null,
       };
     }),

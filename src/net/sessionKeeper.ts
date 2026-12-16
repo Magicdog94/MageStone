@@ -35,7 +35,7 @@ type Live = 'local' | 'online' | null;
 function snapshot(): Record<string, unknown> | null {
   const s = useGame.getState();
   const net = useNet.getState();
-  if (net.screen !== 'game' || !s.started || s.tutorial || gameOver(s.game)) return null;
+  if (net.screen !== 'game' || !s.started || s.tutorial || s.puzzle || gameOver(s.game)) return null;
   if (s.online) {
     const gameId = net.room?.gameId;
     return gameId ? { kind: 'online', gameId, savedAt: Date.now() } : null;
@@ -94,7 +94,7 @@ export function initSessionKeeper(): () => void {
   const review = () => {
     const s = useGame.getState();
     const net = useNet.getState();
-    const playing = net.screen === 'game' && s.started && !s.tutorial;
+    const playing = net.screen === 'game' && s.started && !s.tutorial && !s.puzzle;
     if (playing && !gameOver(s.game)) {
       setLive(s.online ? 'online' : 'local');
       schedule();
@@ -115,7 +115,7 @@ export function initSessionKeeper(): () => void {
   };
 
   const unGame = useGame.subscribe((s, p) => {
-    if (s.game !== p.game || s.started !== p.started || s.tutorial !== p.tutorial || s.online !== p.online) {
+    if (s.game !== p.game || s.started !== p.started || s.tutorial !== p.tutorial || s.puzzle !== p.puzzle || s.online !== p.online) {
       review();
     }
   });

@@ -26,6 +26,7 @@ import { useTokenUrl } from '../three/tokens';
 import { EliminationToast } from './EliminationToast';
 import { PadControls } from './PadControls';
 import { LastGoCard } from './LastGoCard';
+import { PuzzlePanel } from './PuzzlePanel';
 import { PlayerStrip } from './PlayerStrip';
 import { SiegeBanner } from './SiegeBanner';
 import { TurnTimer } from './TurnTimer';
@@ -320,6 +321,7 @@ export function HUD() {
   const [showFeedback, setShowFeedback] = useState(false);
   const tutorial = useGame((s) => s.tutorial);
   const fbPrompted = useRef(false);
+  const puzzlePlaying = useGame((s) => !!s.puzzle);
   // A primitive, so the effect depends on "has it ended" rather than the whole
   // game object (which changes on every activation).
   const finished = gameOver(game);
@@ -328,11 +330,11 @@ export function HUD() {
       fbPrompted.current = false;
       return;
     }
-    if (tutorial || fbPrompted.current) return;
+    if (tutorial || puzzlePlaying || fbPrompted.current) return;
     fbPrompted.current = true;
     const t = window.setTimeout(() => setShowFeedback(true), 2600);
     return () => window.clearTimeout(t);
-  }, [finished, tutorial]);
+  }, [finished, tutorial, puzzlePlaying]);
   // Match the turn-timer bar to the width of the two central player cards.
   const [timerWidth, setTimerWidth] = useState<number | undefined>(undefined);
   useEffect(() => {
@@ -380,7 +382,8 @@ export function HUD() {
 
   return (
     <div className="hud">
-      {finished && (
+      <PuzzlePanel />
+      {finished && !puzzlePlaying && (
         <div
           className="winner"
           style={{ '--accent': game.winner ? COLORS[game.winner] : 'var(--gold)' } as CSSProperties}

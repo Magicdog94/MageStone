@@ -11,6 +11,7 @@ import { FeedbackModal } from '../FeedbackModal';
 import { Modal } from '../controls';
 import { cleanName, NAME_MAX, readHotseatName, saveHotseatName } from '../../net/hotseatResults';
 import { GameResults, PlayerLeaderboard } from './GameResults';
+import { dailyPuzzle } from '../../game/puzzles';
 
 /** A hooded mage casting toward the centre. Rendered as a glowing silhouette so
  *  it reads at any size; `flip` mirrors it for the opposing (right-hand) side. */
@@ -446,6 +447,15 @@ function Landing() {
             </button>
             <button className="menu-item menu-subitem" onClick={playTutorial}>
               Learn with Tutorial
+            </button>
+            <button
+              className="menu-item menu-subitem"
+              onClick={() => {
+                useGame.getState().startPuzzle(dailyPuzzle().id);
+                setScreen('game');
+              }}
+            >
+              Daily Puzzle
             </button>
             <button className="menu-item menu-subitem" onClick={() => setShowTutorial(true)}>
               Rules

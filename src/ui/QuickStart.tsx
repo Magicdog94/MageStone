@@ -57,7 +57,7 @@ export function QuickStart() {
   const setQuickStart = useGame((s) => s.setQuickStart);
   const started = useGame((s) => s.started);
   const modal = useGame((s) => s.modal);
-  const tutorial = useGame((s) => s.tutorial);
+  const tutorial = useGame((s) => s.tutorial || !!s.puzzle);
   const [step, setStep] = useState(0);
 
   // Someone who dismissed the alpha notice on an earlier visit — before the

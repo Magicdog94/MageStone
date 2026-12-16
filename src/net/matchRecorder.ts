@@ -49,7 +49,7 @@ const LOCK_PREFIX = 'ms-match-';
 function currentQuit(): HotseatResult | null {
   const g = useGame.getState();
   if (useNet.getState().screen !== 'game') return null;
-  if (!g.started || g.tutorial || g.online || gameOver(g.game)) return null;
+  if (!g.started || g.tutorial || g.puzzle || g.online || gameOver(g.game)) return null;
   return buildQuitResult(g.game, g.bots, readHotseatName(), g.matchId);
 }
 
@@ -112,6 +112,7 @@ export function initMatchRecorder(isUnloadAllowed: () => boolean, onLeftByUnload
       s.matchId !== p.matchId ||
       s.started !== p.started ||
       s.tutorial !== p.tutorial ||
+      s.puzzle !== p.puzzle ||
       s.online !== p.online
     ) {
       review();

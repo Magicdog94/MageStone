@@ -40,6 +40,12 @@ export function magePowerDie(activated: number): 6 | 12 | 20 {
 export const MAX_WARRIORS = 6;
 export const STONES_TO_WIN = 6;
 
+/** Stones a Mage must bring home to win in this game (the Short Game variant
+ *  asks for fewer). */
+export function winStones(state: GameState): number {
+  return state.stonesToWin ?? STONES_TO_WIN;
+}
+
 // ---- Lookups -------------------------------------------------------------
 
 export function unitAt(state: GameState, cell: Cell): Unit | undefined {
@@ -1457,7 +1463,7 @@ export function canRitual(state: GameState, unitId: string): boolean {
   const u = unitById(state, unitId);
   if (!u || u.kind !== 'priest' || !canAct(state, unitId)) return false;
   if (!inNexus(u.cell.r, u.cell.c)) return false;
-  if (state.ritual) return false;
+  if (state.ritual || state.noRitual) return false;
   // The other Nexus squares must be empty to begin — allies included.
   return ritualAreaClear(state, unitId);
 }
@@ -1586,7 +1592,7 @@ export function checkVictory(state: GameState): GameState {
   // MORE activated stones wins on the spot.
   for (const player of s.players) {
     const mage = s.units.find((u) => u.kind === 'mage' && u.owner === player);
-    if (mage && mage.activated >= STONES_TO_WIN && onOwnBase(s, mage)) {
+    if (mage && mage.activated >= winStones(s) && onOwnBase(s, mage)) {
       return {
         ...s,
         winner: player,

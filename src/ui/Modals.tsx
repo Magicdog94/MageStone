@@ -186,6 +186,8 @@ function NewGameModal() {
   const [layout, setLayout] = useState(storedLayout);
   const [timer, setTimer] = useState(settings.turnSeconds ?? 0);
   const [botSel, setBotSel] = useState<Partial<Record<PlayerColor, BotLevel>>>(storedBots);
+  const [length, setLength] = useState<'full' | 'short'>('full');
+  const [rite, setRite] = useState<'on' | 'off'>('on');
 
   const teams = mode === 4 ? ALL_COLORS : duo;
   const canStart = mode === 4 || duo.length === 2;
@@ -196,7 +198,7 @@ function NewGameModal() {
     // Only the colours actually playing keep their bot setting.
     const bots: Partial<Record<PlayerColor, BotLevel>> = {};
     for (const c of teams) if (botSel[c]) bots[c] = botSel[c];
-    newGame(teams, layout, bots);
+    newGame(teams, layout, bots, { stonesToWin: length === 'short' ? 4 : undefined, noRitual: rite === 'off' });
   };
 
   // The opening modal (before any game starts) is mandatory: the player must
@@ -238,6 +240,28 @@ function NewGameModal() {
       </Field>
       <Field label="Turn timer" hint="Time limit per turn">
         <Segmented options={TIMER_OPTIONS} value={timer} onChange={setTimer} ariaLabel="Turn timer" />
+      </Field>
+      <Field label="Game length" hint="Short: a MageStone win needs only 4 stones at home, not 6. Games run about a third shorter and turn into a race for the stones">
+        <Segmented<'full' | 'short'>
+          options={[
+            { value: 'full', label: 'Full' },
+            { value: 'short', label: 'Short' },
+          ]}
+          value={length}
+          onChange={setLength}
+          ariaLabel="Game length"
+        />
+      </Field>
+      <Field label="Rite of the Nexus" hint="Off: no Ritual victory, win by MageStone or Conquest only">
+        <Segmented<'on' | 'off'>
+          options={[
+            { value: 'on', label: 'On' },
+            { value: 'off', label: 'Off' },
+          ]}
+          value={rite}
+          onChange={setRite}
+          ariaLabel="Rite of the Nexus"
+        />
       </Field>
     </Modal>
   );

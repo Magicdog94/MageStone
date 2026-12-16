@@ -178,6 +178,10 @@ export interface GameState {
   /** Squares a player may move per go in the budget variant (default
    *  MOVE_BUDGET) — the dial that sets the game's pace. */
   moveBudget?: number;
+  /** Short Game variant: MageStones needed for a MageStone victory (default 6). */
+  stonesToWin?: number;
+  /** No Rite variant: the Rite of the Nexus cannot be declared. */
+  noRitual?: boolean;
   /** Last Stand: the first time a player loses their last Warrior, one
    *  Warrior returns on a free square of their base instead of the player
    *  being eliminated. Players who have used it are listed in `lastStandUsed`. */

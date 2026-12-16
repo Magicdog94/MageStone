@@ -28,7 +28,7 @@ const SEAT_ORDER: PlayerColor[] = ['red', 'blue', 'green', 'yellow'];
 // Multiplied over the artwork on ordinary squares: deepens the greens in the
 // lit 3D scene to match the print.
 const ART_Y = TILE_TOP - 0.012; // the board artwork plane (border and gaps)
-const TILE_TINT = '#c2cbc5';
+const TILE_TINT = '#aab6ae';
 const GOLD_TOP = 0.235; // gold lattice raised ~0.055 above the tiles
 const GOLD_H = 0.22;
 const TILE_INSET = 0.94; // tile size within the cell → thin gold trim
